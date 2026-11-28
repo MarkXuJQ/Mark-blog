@@ -813,7 +813,7 @@ export function Comments({
           aria-live="polite"
           aria-hidden={!shouldShowStatus}
           className={
-            shouldShowStatus
+            shouldShowStatus && status === 'error'
               ? 'mx-4 mb-3 text-sm text-slate-500 transition-opacity dark:text-slate-400'
               : 'pointer-events-none mx-4 mb-0 h-0 overflow-hidden text-sm opacity-0'
           }
@@ -821,6 +821,11 @@ export function Comments({
           {statusMessage}
         </p>
         <div ref={mountHostRef} />
+        {shouldShowStatus && status === 'loading' ? (
+          <div className="twikoo-loading" aria-hidden="true">
+            <span className="twikoo-loading-spinner" />
+          </div>
+        ) : null}
         {!TWIKOO_ENV_ID ? (
           <div className="mx-4 flex flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 py-12 text-slate-500 dark:border-[#2b2f36] dark:bg-[#17191c]">
             <p className="mb-2 font-medium">评论区未配置</p>
@@ -858,26 +863,51 @@ export function Comments({
         .twikoo-wrap .tk-admin-container {
             z-index: 100;
         }
-        .twikoo-wrap[data-status="loading"] {
-            opacity: 0.98;
+        .twikoo-loading {
+            display: flex;
+            justify-content: center;
+            padding: 1.1rem 0 0.4rem;
         }
-        .twikoo-wrap[data-status="loading"] > div {
-            border-radius: 0.75rem;
-            background:
-              linear-gradient(90deg, rgba(148, 163, 184, 0.08), rgba(148, 163, 184, 0.14), rgba(148, 163, 184, 0.08));
-            background-size: 200% 100%;
-            animation: twikoo-loading-shimmer 1.2s linear infinite;
+        .twikoo-loading-spinner {
+            box-sizing: border-box;
+            width: 1.15rem;
+            height: 1.15rem;
+            border: 2px solid rgba(148, 163, 184, 0.35);
+            border-top-color: #ff5941;
+            border-radius: 50%;
+            animation: twikoo-loading-spin 0.75s linear infinite;
         }
-        .dark .twikoo-wrap[data-status="loading"] > div {
-            background:
-              linear-gradient(90deg, rgba(51, 65, 85, 0.24), rgba(71, 85, 105, 0.34), rgba(51, 65, 85, 0.24));
-            background-size: 200% 100%;
+        .dark .twikoo-loading-spinner {
+            border-color: rgba(100, 116, 139, 0.45);
+            border-top-color: #ff9b88;
         }
-        .twikoo-wrap[data-status="ready"] > div,
-        .twikoo-wrap[data-status="error"] > div,
-        .twikoo-wrap[data-status="unconfigured"] > div {
-            background: transparent;
-            animation: none;
+        /* Twikoo covers the list with a full-area mask on refresh. Keep only a
+           small spinner at the bottom so the list underneath stays clean. */
+        .twikoo-wrap .tk-comments-container > .tk-loading-mask {
+            inset: auto 0 0.35rem 0 !important;
+            height: 1.5rem !important;
+            align-items: center !important;
+            background: transparent !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .twikoo-wrap .tk-comments-container > .tk-loading-mask .tk-loading-spinner,
+        .twikoo-wrap .tk-comments-container > .tk-loading-mask .circular {
+            width: 1.15rem !important;
+            height: 1.15rem !important;
+        }
+        .twikoo-wrap .tk-comments-container > .tk-loading-mask .path {
+            stroke: #ff5941 !important;
+            stroke-width: 3px !important;
+        }
+        .dark .twikoo-wrap .tk-comments-container > .tk-loading-mask .path {
+            stroke: #ff9b88 !important;
+        }
+        /* Once Twikoo renders its own spinner, drop the pre-mount one. */
+        .twikoo-wrap:has(.tk-comments-container > .tk-loading-mask) .twikoo-loading {
+            display: none;
         }
         .twikoo-wrap .tk-input {
             background-color: transparent !important;
@@ -1808,12 +1838,9 @@ export function Comments({
             color: var(--tk-code-operator) !important;
         }
 
-        @keyframes twikoo-loading-shimmer {
-          0% {
-            background-position: 200% 0;
-          }
-          100% {
-            background-position: -200% 0;
+        @keyframes twikoo-loading-spin {
+          to {
+            transform: rotate(360deg);
           }
         }
 

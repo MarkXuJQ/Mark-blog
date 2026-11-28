@@ -46,12 +46,7 @@ export function LifeSinceClock({
           bare && styles.displayWrapBare
         )}
       >
-        <div
-          className={cn(
-            styles.displayShell,
-            compact && styles.displayShellCompact
-          )}
-        >
+        <div className={styles.displayShell}>
           <LifeClockDisplay rows={rows} compact={compact} />
         </div>
       </div>
@@ -74,7 +69,5 @@ const styles = {
   displayWrap: 'mt-5 flex w-full justify-center',
   displayWrapCompact: 'mt-4',
   displayWrapBare: 'mt-0 justify-center',
-  displayShell:
-    'w-full max-w-[30rem] [filter:drop-shadow(0_22px_38px_rgba(0,0,0,0.38))]',
-  displayShellCompact: 'max-w-[26rem]',
+  displayShell: 'w-full [filter:drop-shadow(0_22px_38px_rgba(0,0,0,0.38))]',
 }
