@@ -253,6 +253,13 @@
       }
     },
     "searchPlaceholder": "搜索片名、原名、平台或备注…",
+    "searchToggle": "搜索影视",
+    "clearSearch": "清空搜索",
+    "closeSearch": "收起搜索",
+    "layout": {
+      "depth3d": "关闭 3D 封面效果",
+      "flat": "开启 3D 封面效果"
+    },
     "filters": {
       "label": "筛选",
       "allMovies": "全部影片",

@@ -253,6 +253,13 @@
       }
     },
     "searchPlaceholder": "Search title, original title, platform, or notes...",
+    "searchToggle": "Search movies",
+    "clearSearch": "Clear search",
+    "closeSearch": "Close search",
+    "layout": {
+      "depth3d": "Turn off 3D covers",
+      "flat": "Turn on 3D covers"
+    },
     "filters": {
       "label": "Filter",
       "allMovies": "All Movies",
