@@ -615,3 +615,23 @@ img {
 [data-hdr-image='true'] .yarl__slide_image {
   dynamic-range-limit: no-limit;
 }
+
+/* Steam-style avatar motion. Real animated avatars are loaded as GIF; when
+   Steam only exposes a still, give it a gentle breathing motion so the portrait
+   still feels alive without faking a different image. */
+@keyframes steam-avatar-breathe {
+  0%,
+  100% { transform: scale(1) translateY(0); }
+  50% { transform: scale(1.04) translateY(-2px); }
+}
+
+.steam-avatar-live {
+  animation: steam-avatar-breathe 6s ease-in-out infinite;
+  transform-origin: 50% 65%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .steam-avatar-live {
+    animation: none;
+  }
+}

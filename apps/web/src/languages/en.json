@@ -288,29 +288,64 @@
     "layout": {
       "label": "Layout",
       "list": "List",
-      "grid": "Grid"
+      "grid": "Shelf",
+      "depth3d": "Turn off 3D covers",
+      "flat": "Turn on 3D covers"
+    },
+    "shelf": {
+      "openDetail": "Open game file",
+      "close": "Close",
+      "detailLabel": "Game file"
     },
     "hero": {
-      "title": "{{name}}'s Library",
-      "updatedAt": "Refreshed: {{date}}"
+      "title": "{{name}}'s Library"
     },
     "profile": {
       "openProfile": "Steam Profile",
-      "openReviews": "My Reviews"
+      "openReviews": "My Reviews",
+      "level": "Steam Level"
     },
     "stats": {
-      "totalGames": "Library Size",
-      "totalHours": "Lifetime Hours",
-      "recentHours": "Last 2 Weeks",
-      "totalAchievements": "Achievements Earned"
+      "totalGames": "In library",
+      "totalHours": "Played",
+      "recentHours": "Last 2 weeks",
+      "totalAchievements": "Achievements",
+      "unitGames": "games",
+      "unitHours": "hrs",
+      "unitAchievements": "unlocked"
     },
-    "featured": {
-      "title": "Most Played",
-      "lifetimeHours": "Lifetime",
-      "achievements": "Achievements",
-      "noAchievements": "No achievements",
-      "releaseDate": "Release date",
-      "noData": "There is not enough play history yet to build the featured shelf."
+    "replay": {
+      "title": "Year in Review",
+      "yearKicker": "Steam Replay",
+      "yearTitle": "in-game memories",
+      "viewDetails": "View details",
+      "close": "Close details",
+      "overviewKicker": "Year at a glance",
+      "overviewTitle": "in game memories",
+      "sessions": "play sessions",
+      "openOriginal": "Open original Steam Replay",
+      "topGamesKicker": "Headliners",
+      "topGamesTitle": "Most played games",
+      "achievementsKicker": "Achievement book",
+      "achievementsTitle": "Achievements unlocked",
+      "unlocked": "Unlocked",
+      "rare": "Rare",
+      "achievementGames": "Games",
+      "platformKicker": "How I played",
+      "platformTitle": "Platforms & devices",
+      "windows": "Windows",
+      "macos": "macOS",
+      "controller": "Controller",
+      "monthKicker": "Through the year",
+      "monthTitle": "Hours by month",
+      "communityKicker": "Community trail",
+      "communityTitle": "My year on Steam",
+      "friends": "Friends added",
+      "badges": "Badges earned",
+      "reviews": "Reviews written",
+      "gifts": "Games gifted",
+      "workshop": "Workshop subs",
+      "noData": "No public Year in Review data yet."
     },
     "library": {
       "title": "All Games",
