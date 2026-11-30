@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T01:07:08.590Z",
+  "generatedAt": "2026-11-30T09:59:25.610Z",
   "source": "webapi",
   "profile": {
     "steamId": "76561199085291248",
@@ -67,7 +67,7 @@
       "reviewSummary": null,
       "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/582010/header.jpg?t=1791439347",
       "shortDescription": "Welcome to a new world! In Monster Hunter: World, the latest installment in the series, you can enjoy the ultimate hunting experience, using everything at your disposal to hunt monsters in a new world teeming with surprises and excitement.",
-      "releaseDate": "Aug 8, 2018",
+      "releaseDate": "8 Aug, 2018",
       "developers": [
         "CAPCOM Co., Ltd."
       ],
@@ -186,196 +186,386 @@
     }
   ],
   "replay": {
-    "year": 2024,
-    "sourceUrl": "https://store.steampowered.com/yearinreview/76561199085291248/2024?l=english",
-    "totalSessions": 606,
+    "year": 2025,
+    "sourceUrl": "https://store.steampowered.com/yearinreview/76561199085291248/2025?l=english",
+    "totalSessions": 557,
     "totalPlaytimeHours": null,
     "platformSessions": {
-      "windows": 434,
-      "macos": 172,
+      "windows": 542,
+      "macos": 15,
       "linux": 0,
-      "controller": 303,
+      "controller": 308,
       "vr": 0,
       "deck": 0
     },
     "platformSharePercent": {
-      "windows": 73,
-      "macos": 27,
+      "windows": 98,
+      "macos": 2,
       "linux": 0,
-      "controller": 67,
+      "controller": 74,
       "vr": 0,
       "deck": 0
     },
     "games": [
       {
-        "appid": 582010,
-        "name": "Monster Hunter: World",
-        "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/582010/header.jpg",
+        "appid": 2246340,
+        "name": "Monster Hunter Wilds",
+        "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2246340/header.jpg",
         "rank": 1,
-        "sessions": 83,
-        "sharePercent": 19,
-        "firstPlayedAt": "2024-06-10T04:14:12.000Z"
+        "sessions": 238,
+        "sharePercent": 30,
+        "firstPlayedAt": "2025-03-04T13:39:56.000Z"
+      },
+      {
+        "appid": 812140,
+        "name": "Assassin's Creed Odyssey",
+        "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/812140/header.jpg",
+        "rank": 2,
+        "sessions": 29,
+        "sharePercent": 13,
+        "firstPlayedAt": "2025-01-09T03:38:09.000Z"
+      },
+      {
+        "appid": 289070,
+        "name": "Sid Meier's Civilization VI",
+        "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/289070/header.jpg",
+        "rank": 3,
+        "sessions": 32,
+        "sharePercent": 7,
+        "firstPlayedAt": "2025-01-02T23:45:55.000Z"
+      },
+      {
+        "appid": 2322010,
+        "name": "God of War Ragnarök",
+        "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2322010/header.jpg",
+        "rank": 4,
+        "sessions": 11,
+        "sharePercent": 6,
+        "firstPlayedAt": "2025-06-07T09:12:52.000Z"
       },
       {
         "appid": 1086940,
         "name": "Baldur's Gate 3",
         "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1086940/header.jpg",
-        "rank": 2,
-        "sessions": 39,
-        "sharePercent": 13,
-        "firstPlayedAt": "2024-03-20T04:33:07.000Z"
-      },
-      {
-        "appid": 1091500,
-        "name": "Cyberpunk 2077",
-        "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1091500/header.jpg",
-        "rank": 3,
-        "sessions": 44,
-        "sharePercent": 11,
-        "firstPlayedAt": "2024-01-09T14:34:33.000Z"
-      },
-      {
-        "appid": 1174180,
-        "name": "Red Dead Redemption 2",
-        "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1174180/header.jpg",
-        "rank": 4,
-        "sessions": 29,
-        "sharePercent": 8,
-        "firstPlayedAt": "2024-02-12T10:07:35.000Z"
-      },
-      {
-        "appid": 2358720,
-        "name": "Black Myth: Wukong",
-        "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2358720/header.jpg",
         "rank": 5,
-        "sessions": 22,
-        "sharePercent": 7,
-        "firstPlayedAt": "2024-08-20T02:16:01.000Z"
+        "sessions": 26,
+        "sharePercent": 6,
+        "firstPlayedAt": "2025-06-24T11:02:44.000Z"
       },
       {
-        "appid": 1145360,
-        "name": "Hades",
-        "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1145360/header.jpg",
+        "appid": 3167550,
+        "name": "Tiny Pasture",
+        "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3167550/header.jpg",
         "rank": 6,
-        "sessions": 41,
-        "sharePercent": 5,
-        "firstPlayedAt": "2024-05-05T11:04:34.000Z"
+        "sessions": 2,
+        "sharePercent": 4,
+        "firstPlayedAt": "2025-02-21T07:03:11.000Z"
       },
       {
-        "appid": 1659420,
-        "name": "UNCHARTED™: Legacy of Thieves Collection",
-        "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1659420/header.jpg",
+        "appid": 814380,
+        "name": "Sekiro™: Shadows Die Twice",
+        "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/814380/header.jpg",
         "rank": 7,
-        "sessions": 38,
-        "sharePercent": 5,
-        "firstPlayedAt": "2024-01-10T04:46:12.000Z"
+        "sessions": 12,
+        "sharePercent": 4,
+        "firstPlayedAt": "2025-05-20T11:56:22.000Z"
       },
       {
-        "appid": 1817070,
-        "name": "Marvel’s Spider-Man Remastered",
-        "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1817070/header.jpg",
+        "appid": 2001120,
+        "name": "Split Fiction",
+        "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2001120/header.jpg",
         "rank": 8,
-        "sessions": 27,
-        "sharePercent": 5,
-        "firstPlayedAt": "2024-09-08T10:18:34.000Z"
+        "sessions": 12,
+        "sharePercent": 3,
+        "firstPlayedAt": "2025-03-18T09:27:09.000Z"
       },
       {
-        "appid": 997070,
-        "name": "Marvel's Avengers - The Definitive Edition",
-        "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/997070/header.jpg",
+        "appid": 553850,
+        "name": "HELLDIVERS™ 2",
+        "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/553850/header.jpg",
         "rank": 9,
-        "sessions": 18,
+        "sessions": 19,
         "sharePercent": 3,
-        "firstPlayedAt": "2024-11-16T04:34:50.000Z"
+        "firstPlayedAt": "2025-05-24T09:36:33.000Z"
       },
       {
-        "appid": 1850570,
-        "name": "DEATH STRANDING DIRECTOR'S CUT",
-        "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1850570/header.jpg",
+        "appid": 2651280,
+        "name": "Marvel's Spider-Man 2",
+        "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2651280/header.jpg",
         "rank": 10,
-        "sessions": 7,
+        "sessions": 19,
         "sharePercent": 3,
-        "firstPlayedAt": "2024-08-05T07:37:06.000Z"
+        "firstPlayedAt": "2025-04-30T04:33:30.000Z"
       }
     ],
     "achievements": {
-      "unlocked": 667,
-      "rare": 52,
-      "games": 39
+      "unlocked": 598,
+      "rare": 62,
+      "games": 35
     },
-    "demosPlayed": 1,
-    "playtestsPlayed": 3,
+    "demosPlayed": 4,
+    "playtestsPlayed": 1,
     "months": [
       {
-        "month": "2024-01",
-        "hours": 120,
-        "sessions": 70
+        "month": "2025-01",
+        "hours": 64,
+        "sessions": 23
       },
       {
-        "month": "2024-02",
-        "hours": 77,
-        "sessions": 56
+        "month": "2025-02",
+        "hours": 79,
+        "sessions": 18
       },
       {
-        "month": "2024-03",
-        "hours": 59,
-        "sessions": 54
+        "month": "2025-03",
+        "hours": 139,
+        "sessions": 62
       },
       {
-        "month": "2024-04",
-        "hours": 72,
-        "sessions": 38
+        "month": "2025-04",
+        "hours": 151,
+        "sessions": 124
       },
       {
-        "month": "2024-05",
-        "hours": 83,
-        "sessions": 60
+        "month": "2025-05",
+        "hours": 95,
+        "sessions": 79
       },
       {
-        "month": "2024-06",
-        "hours": 80,
-        "sessions": 64
+        "month": "2025-06",
+        "hours": 102,
+        "sessions": 48
       },
       {
-        "month": "2024-07",
-        "hours": 83,
-        "sessions": 38
+        "month": "2025-07",
+        "hours": 45,
+        "sessions": 45
       },
       {
-        "month": "2024-08",
-        "hours": 170,
-        "sessions": 70
+        "month": "2025-08",
+        "hours": 53,
+        "sessions": 41
       },
       {
-        "month": "2024-09",
-        "hours": 61,
-        "sessions": 40
+        "month": "2025-09",
+        "hours": 50,
+        "sessions": 71
       },
       {
-        "month": "2024-10",
-        "hours": 61,
-        "sessions": 36
+        "month": "2025-10",
+        "hours": 70,
+        "sessions": 41
       },
       {
-        "month": "2024-11",
-        "hours": 61,
-        "sessions": 66
+        "month": "2025-11",
+        "hours": 5,
+        "sessions": 4
       },
       {
-        "month": "2024-12",
-        "hours": 35,
-        "sessions": 14
+        "month": "2025-12",
+        "hours": 3,
+        "sessions": 1
       }
     ],
     "byNumbers": {
-      "friendsAdded": 9,
-      "badgesEarned": 5,
+      "friendsAdded": 6,
+      "badgesEarned": 2,
       "reviewsWritten": 2,
-      "giftsSent": 3,
-      "workshopSubscriptions": 66
+      "giftsSent": 0,
+      "workshopSubscriptions": 91
     }
   },
   "replays": [
+    {
+      "year": 2025,
+      "sourceUrl": "https://store.steampowered.com/yearinreview/76561199085291248/2025?l=english",
+      "totalSessions": 557,
+      "totalPlaytimeHours": null,
+      "platformSessions": {
+        "windows": 542,
+        "macos": 15,
+        "linux": 0,
+        "controller": 308,
+        "vr": 0,
+        "deck": 0
+      },
+      "platformSharePercent": {
+        "windows": 98,
+        "macos": 2,
+        "linux": 0,
+        "controller": 74,
+        "vr": 0,
+        "deck": 0
+      },
+      "games": [
+        {
+          "appid": 2246340,
+          "name": "Monster Hunter Wilds",
+          "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2246340/header.jpg",
+          "rank": 1,
+          "sessions": 238,
+          "sharePercent": 30,
+          "firstPlayedAt": "2025-03-04T13:39:56.000Z"
+        },
+        {
+          "appid": 812140,
+          "name": "Assassin's Creed Odyssey",
+          "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/812140/header.jpg",
+          "rank": 2,
+          "sessions": 29,
+          "sharePercent": 13,
+          "firstPlayedAt": "2025-01-09T03:38:09.000Z"
+        },
+        {
+          "appid": 289070,
+          "name": "Sid Meier's Civilization VI",
+          "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/289070/header.jpg",
+          "rank": 3,
+          "sessions": 32,
+          "sharePercent": 7,
+          "firstPlayedAt": "2025-01-02T23:45:55.000Z"
+        },
+        {
+          "appid": 2322010,
+          "name": "God of War Ragnarök",
+          "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2322010/header.jpg",
+          "rank": 4,
+          "sessions": 11,
+          "sharePercent": 6,
+          "firstPlayedAt": "2025-06-07T09:12:52.000Z"
+        },
+        {
+          "appid": 1086940,
+          "name": "Baldur's Gate 3",
+          "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1086940/header.jpg",
+          "rank": 5,
+          "sessions": 26,
+          "sharePercent": 6,
+          "firstPlayedAt": "2025-06-24T11:02:44.000Z"
+        },
+        {
+          "appid": 3167550,
+          "name": "Tiny Pasture",
+          "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3167550/header.jpg",
+          "rank": 6,
+          "sessions": 2,
+          "sharePercent": 4,
+          "firstPlayedAt": "2025-02-21T07:03:11.000Z"
+        },
+        {
+          "appid": 814380,
+          "name": "Sekiro™: Shadows Die Twice",
+          "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/814380/header.jpg",
+          "rank": 7,
+          "sessions": 12,
+          "sharePercent": 4,
+          "firstPlayedAt": "2025-05-20T11:56:22.000Z"
+        },
+        {
+          "appid": 2001120,
+          "name": "Split Fiction",
+          "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2001120/header.jpg",
+          "rank": 8,
+          "sessions": 12,
+          "sharePercent": 3,
+          "firstPlayedAt": "2025-03-18T09:27:09.000Z"
+        },
+        {
+          "appid": 553850,
+          "name": "HELLDIVERS™ 2",
+          "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/553850/header.jpg",
+          "rank": 9,
+          "sessions": 19,
+          "sharePercent": 3,
+          "firstPlayedAt": "2025-05-24T09:36:33.000Z"
+        },
+        {
+          "appid": 2651280,
+          "name": "Marvel's Spider-Man 2",
+          "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2651280/header.jpg",
+          "rank": 10,
+          "sessions": 19,
+          "sharePercent": 3,
+          "firstPlayedAt": "2025-04-30T04:33:30.000Z"
+        }
+      ],
+      "achievements": {
+        "unlocked": 598,
+        "rare": 62,
+        "games": 35
+      },
+      "demosPlayed": 4,
+      "playtestsPlayed": 1,
+      "months": [
+        {
+          "month": "2025-01",
+          "hours": 64,
+          "sessions": 23
+        },
+        {
+          "month": "2025-02",
+          "hours": 79,
+          "sessions": 18
+        },
+        {
+          "month": "2025-03",
+          "hours": 139,
+          "sessions": 62
+        },
+        {
+          "month": "2025-04",
+          "hours": 151,
+          "sessions": 124
+        },
+        {
+          "month": "2025-05",
+          "hours": 95,
+          "sessions": 79
+        },
+        {
+          "month": "2025-06",
+          "hours": 102,
+          "sessions": 48
+        },
+        {
+          "month": "2025-07",
+          "hours": 45,
+          "sessions": 45
+        },
+        {
+          "month": "2025-08",
+          "hours": 53,
+          "sessions": 41
+        },
+        {
+          "month": "2025-09",
+          "hours": 50,
+          "sessions": 71
+        },
+        {
+          "month": "2025-10",
+          "hours": 70,
+          "sessions": 41
+        },
+        {
+          "month": "2025-11",
+          "hours": 5,
+          "sessions": 4
+        },
+        {
+          "month": "2025-12",
+          "hours": 3,
+          "sessions": 1
+        }
+      ],
+      "byNumbers": {
+        "friendsAdded": 6,
+        "badgesEarned": 2,
+        "reviewsWritten": 2,
+        "giftsSent": 0,
+        "workshopSubscriptions": 91
+      }
+    },
     {
       "year": 2024,
       "sourceUrl": "https://store.steampowered.com/yearinreview/76561199085291248/2024?l=english",

@@ -372,9 +372,13 @@ function ProgressTile({ labels }: { labels: readonly string[] }) {
 export function LoadingCat({
   maxWidth,
   className,
+  persistent = false,
 }: {
   maxWidth?: number | string
   className?: string
+  // Callers that own their own loading lifecycle keep the cat until they
+  // unmount it, instead of relying on the page-content/timeout heuristics.
+  persistent?: boolean
 } = {}) {
   const { t } = useTranslation()
   const rootRef = useRef<HTMLDivElement | null>(null)
@@ -382,12 +386,14 @@ export function LoadingCat({
   const [running, setRunning] = useState(true)
   const contentReady = usePageContentReady()
   const [timedOut, setTimedOut] = useState(false)
-  const hidden = contentReady || timedOut
+  const hidden = !persistent && (contentReady || timedOut)
 
   useEffect(() => {
+    if (persistent) return
+
     const timer = window.setTimeout(() => setTimedOut(true), LOADER_TIMEOUT_MS)
     return () => window.clearTimeout(timer)
-  }, [])
+  }, [persistent])
 
   useEffect(() => {
     const root = rootRef.current
@@ -419,6 +425,7 @@ export function LoadingCat({
     <div
       ref={rootRef}
       className={['lc-root', className].filter(Boolean).join(' ')}
+      data-persistent={persistent || undefined}
       style={
         maxWidth === undefined
           ? undefined

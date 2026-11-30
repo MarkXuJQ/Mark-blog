@@ -1,5 +1,5 @@
 import {
-  BarChart3,
+  BookOpen,
   Box,
   CalendarDays,
   Clock3,
@@ -14,13 +14,23 @@ import {
   X,
 } from 'lucide-react'
 import { LuList } from 'react-icons/lu'
-import { RiGalleryView2 } from 'react-icons/ri'
 import {
+  PiCalendarDotsDuotone,
+  PiChartBarDuotone,
+  PiGameControllerDuotone,
+  PiSparkleDuotone,
+  PiTrophyDuotone,
+  PiUsersThreeDuotone,
+} from 'react-icons/pi'
+import { RiGalleryView2 } from 'react-icons/ri'
+import { SiSteam } from 'react-icons/si'
+import {
+  cloneElement,
+  isValidElement,
   startTransition,
+  type CSSProperties,
+  type ReactElement,
   type ReactNode,
-  type FocusEvent as ReactFocusEvent,
-  type MouseEvent as ReactMouseEvent,
-  type PointerEvent as ReactPointerEvent,
   useDeferredValue,
   useEffect,
   useMemo,
@@ -29,6 +39,9 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useReducedMotion } from 'framer-motion'
+import { Swiper, SwiperSlide } from 'swiper/react'
+import { Autoplay } from 'swiper/modules'
+import 'swiper/css'
 import { Seo } from '@/app/seo/Seo'
 import { GameShelf, type GameShelfItem } from '@/components/games/GameShelf'
 import { LoadingCat } from '@/components/ui/LoadingCats'
@@ -169,27 +182,9 @@ class SteamDashboardError extends Error {
 
 const GAME_LIBRARY_ROWS_PER_PAGE = 3
 const GAME_LIBRARY_LIST_ITEMS_PER_PAGE = 12
-const FEATURED_RAIL_DEFAULT_SPEED_PERCENT = 50
-const FEATURED_RAIL_FIXED_SPEED_PERCENT = 20
-const FEATURED_RAIL_BASE_DURATION_SECONDS = 42
-const FEATURED_RAIL_DRAG_CLICK_THRESHOLD = 6
 const STEAM_API_URL = `/api/steam?v=${encodeURIComponent(
   steamLibraryVersion.generatedAt
 )}`
-
-interface FeaturedRailDragState {
-  pointerId: number
-  startX: number
-  startOffset: number
-  hasDragged: boolean
-}
-
-function normalizeRailOffset(offset: number, loopWidth: number) {
-  if (loopWidth <= 0) return 0
-
-  const positiveOffset = ((offset % loopWidth) + loopWidth) % loopWidth
-  return positiveOffset === 0 ? 0 : positiveOffset - loopWidth
-}
 
 async function fetchSteamDashboard() {
   // The query param changes whenever the snapshot is regenerated, so Chrome
@@ -255,6 +250,10 @@ function getGameDisplayName(game: SteamGame, isZh: boolean) {
 
 const ACHIEVEMENT_MEDAL_SKY = 'rgba(56,189,248,1)'
 const ACHIEVEMENT_MEDAL_GOLD = 'rgba(251,191,36,1)'
+const ACHIEVEMENT_COMPLETE_BAR =
+  'bg-[linear-gradient(90deg,#fde68a_0%,#fbbf24_45%,#f59e0b_100%)]'
+const ACHIEVEMENT_COMPLETE_FRAME =
+  'bg-[linear-gradient(135deg,#fde68a_0%,#fbbf24_45%,#f59e0b_100%)]'
 
 function GameAchievementMedal() {
   return (
@@ -358,8 +357,7 @@ function getAchievementProgress(game: SteamGame) {
     totalCount,
     ratio,
     widthPercent,
-    fillClassName:
-      'bg-[linear-gradient(90deg,#22c55e_0%,#06b6d4_32%,#3b82f6_64%,#f59e0b_100%)]',
+    fillClassName: ACHIEVEMENT_COMPLETE_BAR,
   }
 }
 
@@ -447,15 +445,6 @@ function StatTile(props: {
   )
 }
 
-const REPLAY_TONES = [
-  '#10b981',
-  '#f43f5e',
-  '#3b82f6',
-  '#f59e0b',
-  '#8b5cf6',
-  '#06b6d4',
-] as const
-
 function SteamLevelRing({
   level,
   progressPercent,
@@ -470,63 +459,74 @@ function SteamLevelRing({
   const circumference = 2 * Math.PI * radius
 
   return (
-    <span
-      className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center"
-      title={`${label} ${level}${progressPercent != null ? ` · ${progress}%` : ''}`}
-      aria-label={`${label} ${level}`}
-    >
-      <svg
-        viewBox="0 0 44 44"
-        className="absolute inset-0 h-full w-full -rotate-90"
-        aria-hidden="true"
+    <span className="inline-flex items-center gap-2.5">
+      <span
+        className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center"
+        title={`${label} ${level}${progressPercent != null ? ` · ${progress}%` : ''}`}
+        aria-label={`${label} ${level}`}
       >
-        <circle cx="22" cy="22" r={radius} fill="#1b2838" />
-        <circle
-          cx="22"
-          cy="22"
-          r={radius}
-          fill="none"
-          stroke="#0f172a"
-          strokeWidth="4"
-          opacity="0.55"
-        />
-        <circle
-          cx="22"
-          cy="22"
-          r={radius}
-          fill="none"
-          stroke="#66c0f4"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={circumference * (1 - progress / 100)}
-        />
-      </svg>
-      <span className="relative text-sm font-bold text-white tabular-nums">
-        {level}
+        <svg
+          viewBox="0 0 44 44"
+          className="absolute inset-0 h-full w-full -rotate-90"
+          aria-hidden="true"
+        >
+          <circle cx="22" cy="22" r={radius} fill="#1b2838" />
+          <circle
+            cx="22"
+            cy="22"
+            r={radius}
+            fill="none"
+            stroke="#0f172a"
+            strokeWidth="4"
+            opacity="0.55"
+          />
+          <circle
+            cx="22"
+            cy="22"
+            r={radius}
+            fill="none"
+            stroke="#66c0f4"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={circumference * (1 - progress / 100)}
+          />
+        </svg>
+        <span className="relative text-sm font-bold text-white tabular-nums">
+          {level}
+        </span>
+      </span>
+      <span className="flex flex-col leading-tight">
+        <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+          {label}
+        </span>
+        {progressPercent != null ? (
+          <span className="text-[0.66rem] text-slate-500 dark:text-slate-400">
+            {progress}% XP
+          </span>
+        ) : null}
       </span>
     </span>
   )
 }
 
 function ReplayRailCard({
-  index,
   kicker,
   title,
   icon,
   children,
   className,
   coverImage,
+  accent,
 }: {
-  index: number
   kicker: string
   title: string
   icon: ReactNode
   children: ReactNode
   className?: string
   coverImage?: string | null
+  accent?: string
 }) {
-  const tone = REPLAY_TONES[index % REPLAY_TONES.length]
   const hasCover = Boolean(coverImage)
 
   return (
@@ -535,6 +535,9 @@ function ReplayRailCard({
         'relative flex min-h-[252px] w-[calc(100vw-3.25rem)] flex-none flex-col overflow-hidden rounded-[24px] border border-slate-200/80 bg-white/80 p-5 shadow-[0_10px_28px_-24px_rgba(15,23,42,0.34)] backdrop-blur-sm sm:w-[30rem] lg:w-[32rem] dark:border-white/10 dark:bg-[#17191c] dark:shadow-none',
         className
       )}
+      style={
+        accent ? { backgroundColor: accent, borderColor: accent } : undefined
+      }
     >
       {coverImage ? (
         <>
@@ -556,316 +559,103 @@ function ReplayRailCard({
           />
         </>
       ) : null}
-      <span
-        aria-hidden="true"
-        className={cn(
-          'pointer-events-none absolute -top-16 -right-14 h-40 w-40 rounded-full blur-2xl',
-          hasCover ? 'opacity-20' : 'opacity-[0.11]'
-        )}
-        style={{ backgroundColor: tone }}
-      />
-      <div className="relative flex items-center justify-between gap-3">
+      {accent ? (
         <span
-          className="inline-flex items-center gap-2 text-[0.66rem] font-semibold tracking-[0.22em] uppercase"
-          style={{ color: tone }}
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 right-0 flex h-1/2 w-1/2 items-center justify-center overflow-hidden p-2 text-white/[0.16]"
         >
-          {icon}
-          {kicker}
+          {isValidElement(icon)
+            ? cloneElement(icon as ReactElement<{ className?: string }>, {
+                className: 'h-full w-full',
+              })
+            : icon}
         </span>
+      ) : null}
+      <div className="relative flex items-center gap-2">
         <span
           className={cn(
-            'font-mono text-[0.62rem]',
-            hasCover ? 'text-white/60' : 'text-slate-400 dark:text-slate-500'
+            'inline-flex items-center gap-1.5 text-[0.7rem] font-medium tracking-[0.06em]',
+            hasCover
+              ? 'text-white/75'
+              : accent
+                ? 'text-white/85'
+                : 'text-slate-500 dark:text-slate-400'
           )}
         >
-          {String(index + 1).padStart(2, '0')}
+          {accent ? null : icon}
+          {kicker}
         </span>
       </div>
       <h3
         className={cn(
           'relative mt-3 text-2xl leading-tight font-semibold tracking-tight',
-          hasCover ? 'text-white' : 'text-slate-950 dark:text-slate-50'
+          hasCover || accent
+            ? 'text-white'
+            : 'text-slate-950 dark:text-slate-50'
         )}
       >
         {title}
       </h3>
-      <div className="relative mt-auto pt-4">{children}</div>
+      <div className={cn('relative mt-auto pt-4', accent && 'text-white')}>
+        {children}
+      </div>
     </article>
   )
 }
 
 function HighlightRail({ cards }: { cards: ReactNode[] }) {
   const shouldReduceMotion = Boolean(useReducedMotion())
-  const railViewportRef = useRef<HTMLDivElement | null>(null)
-  const railTrackRef = useRef<HTMLDivElement | null>(null)
-  const railOffsetRef = useRef(0)
-  const railLoopWidthRef = useRef(0)
-  const railLastFrameTimeRef = useRef<number | null>(null)
-  const railDragStateRef = useRef<FeaturedRailDragState | null>(null)
-  const railHoveredRef = useRef(false)
-  const railFocusedRef = useRef(false)
-  const railVisibleRef = useRef(true)
-  const documentVisibleRef = useRef(
-    typeof document === 'undefined' || document.visibilityState === 'visible'
-  )
-  const suppressClickRef = useRef(false)
-  const [isDraggingRail, setIsDraggingRail] = useState(false)
-
-  useEffect(() => {
-    const railTrackNode = railTrackRef.current
-    const railViewportNode = railViewportRef.current
-    if (!railTrackNode || !railViewportNode) return
-
-    let frameId = 0
-    let resizeFrameId = 0
-
-    const applyRailOffset = () => {
-      railTrackNode.style.transform = `translate3d(${railOffsetRef.current}px, 0, 0)`
-    }
-
-    const syncLoopWidth = () => {
-      window.cancelAnimationFrame(resizeFrameId)
-      resizeFrameId = window.requestAnimationFrame(() => {
-        const loopWidth = railTrackNode.scrollWidth / 2
-        railLoopWidthRef.current = loopWidth
-        railOffsetRef.current = normalizeRailOffset(
-          railOffsetRef.current,
-          loopWidth
-        )
-        applyRailOffset()
-      })
-    }
-
-    const tick = (timestamp: number) => {
-      const previousTimestamp = railLastFrameTimeRef.current
-      railLastFrameTimeRef.current = timestamp
-
-      if (
-        previousTimestamp != null &&
-        !shouldReduceMotion &&
-        !railDragStateRef.current &&
-        railVisibleRef.current &&
-        documentVisibleRef.current &&
-        !railHoveredRef.current &&
-        !railFocusedRef.current
-      ) {
-        const loopWidth = railLoopWidthRef.current
-        const speedMultiplier =
-          FEATURED_RAIL_FIXED_SPEED_PERCENT / FEATURED_RAIL_DEFAULT_SPEED_PERCENT
-        const distancePerMs =
-          loopWidth / (FEATURED_RAIL_BASE_DURATION_SECONDS * 1000)
-        const deltaMs = timestamp - previousTimestamp
-
-        railOffsetRef.current = normalizeRailOffset(
-          railOffsetRef.current - distancePerMs * speedMultiplier * deltaMs,
-          loopWidth
-        )
-        applyRailOffset()
-      }
-
-      frameId = window.requestAnimationFrame(tick)
-    }
-
-    syncLoopWidth()
-    frameId = window.requestAnimationFrame(tick)
-
-    const resizeObserver =
-      typeof ResizeObserver === 'undefined'
-        ? null
-        : new ResizeObserver(syncLoopWidth)
-
-    const syncDocumentVisibility = () => {
-      documentVisibleRef.current = document.visibilityState === 'visible'
-      railLastFrameTimeRef.current = null
-    }
-
-    const visibilityObserver =
-      typeof IntersectionObserver === 'undefined'
-        ? null
-        : new IntersectionObserver(
-            ([entry]) => {
-              railVisibleRef.current = Boolean(entry?.isIntersecting)
-              railLastFrameTimeRef.current = null
-            },
-            { threshold: 0.01 }
-          )
-
-    resizeObserver?.observe(railTrackNode)
-    visibilityObserver?.observe(railViewportNode)
-    window.addEventListener('load', syncLoopWidth)
-    document.addEventListener('visibilitychange', syncDocumentVisibility)
-
-    return () => {
-      window.cancelAnimationFrame(frameId)
-      window.cancelAnimationFrame(resizeFrameId)
-      resizeObserver?.disconnect()
-      visibilityObserver?.disconnect()
-      window.removeEventListener('load', syncLoopWidth)
-      document.removeEventListener('visibilitychange', syncDocumentVisibility)
-    }
-  }, [shouldReduceMotion])
-
-  const pauseRailForInteraction = () => {
-    railLastFrameTimeRef.current = null
-  }
-
-  const handleRailFocusCapture = () => {
-    railFocusedRef.current = true
-    pauseRailForInteraction()
-  }
-
-  const handleRailBlurCapture = (event: ReactFocusEvent<HTMLDivElement>) => {
-    if (event.currentTarget.contains(event.relatedTarget as Node | null)) return
-    railFocusedRef.current = false
-    pauseRailForInteraction()
-  }
-
-  const handleRailPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === 'mouse' && event.button !== 0) return
-
-    railDragStateRef.current = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startOffset: railOffsetRef.current,
-      hasDragged: false,
-    }
-    railLastFrameTimeRef.current = null
-    // Capture only after a real drag. Capturing on pointerdown retargets the
-    // subsequent click to the rail viewport, which makes buttons and links
-    // inside the cards unclickable.
-  }
-
-  const handleRailPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const dragState = railDragStateRef.current
-    if (!dragState || dragState.pointerId !== event.pointerId) return
-
-    const deltaX = event.clientX - dragState.startX
-    const loopWidth = railLoopWidthRef.current
-
-    if (Math.abs(deltaX) > FEATURED_RAIL_DRAG_CLICK_THRESHOLD) {
-      if (!dragState.hasDragged) {
-        dragState.hasDragged = true
-        suppressClickRef.current = true
-        setIsDraggingRail(true)
-        event.currentTarget.setPointerCapture(event.pointerId)
-      }
-    }
-
-    railOffsetRef.current = normalizeRailOffset(
-      dragState.startOffset + deltaX,
-      loopWidth
-    )
-
-    if (railTrackRef.current) {
-      railTrackRef.current.style.transform = `translate3d(${railOffsetRef.current}px, 0, 0)`
-    }
-
-    if (dragState.hasDragged) event.preventDefault()
-  }
-
-  const finishRailDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const dragState = railDragStateRef.current
-    if (!dragState || dragState.pointerId !== event.pointerId) return
-
-    if (dragState.hasDragged) {
-      suppressClickRef.current = true
-      window.setTimeout(() => {
-        suppressClickRef.current = false
-      }, 160)
-    }
-
-    railDragStateRef.current = null
-    railLastFrameTimeRef.current = null
-    setIsDraggingRail(false)
-
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId)
-    }
-  }
-
-  const handleRailClickCapture = (event: ReactMouseEvent<HTMLDivElement>) => {
-    if (!suppressClickRef.current) return
-
-    event.preventDefault()
-    event.stopPropagation()
-    suppressClickRef.current = false
-  }
 
   return (
     <div className="relative">
-      <div
-        ref={railViewportRef}
-        className={cn(
-          'relative cursor-grab touch-pan-y overflow-hidden select-none',
-          isDraggingRail && 'cursor-grabbing'
-        )}
-        onClickCapture={handleRailClickCapture}
-        onBlurCapture={handleRailBlurCapture}
-        onDragStart={(event) => event.preventDefault()}
-        onFocusCapture={handleRailFocusCapture}
-        onPointerCancel={finishRailDrag}
-        onPointerDown={handleRailPointerDown}
-        onPointerEnter={() => {
-          railHoveredRef.current = true
-          pauseRailForInteraction()
-        }}
-        onPointerLeave={() => {
-          railHoveredRef.current = false
-          pauseRailForInteraction()
-        }}
-        onPointerMove={handleRailPointerMove}
-        onPointerUp={finishRailDrag}
+      <Swiper
+        modules={[Autoplay]}
+        slidesPerView="auto"
+        spaceBetween={12}
+        loop={cards.length > 1}
+        loopAdditionalSlides={3}
+        speed={14000}
+        threshold={6}
+        preventClicks={false}
+        preventClicksPropagation={false}
+        autoplay={
+          shouldReduceMotion
+            ? false
+            : {
+                delay: 1,
+                disableOnInteraction: false,
+              }
+        }
+        grabCursor
+        className="!py-1"
+        style={
+          {
+            '--swiper-wrapper-transition-timing-function': 'linear',
+          } as CSSProperties
+        }
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 z-20 w-8 sm:w-12 lg:w-16"
-          style={{
-            background:
-              'linear-gradient(90deg, var(--page-background) 0%, transparent 100%)',
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 z-20 w-8 sm:w-12 lg:w-16"
-          style={{
-            background:
-              'linear-gradient(270deg, var(--page-background) 0%, transparent 100%)',
-          }}
-        />
-
-        <div
-          ref={railTrackRef}
-          className="flex w-max items-stretch will-change-transform"
-        >
-          <HighlightRailSegment cards={cards} />
-          <HighlightRailSegment cards={cards} ariaHidden />
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function HighlightRailSegment({
-  cards,
-  ariaHidden,
-}: {
-  cards: ReactNode[]
-  ariaHidden?: boolean
-}) {
-  return (
-    <div
-      aria-hidden={ariaHidden}
-      className="flex shrink-0 gap-3.5 pl-5 sm:gap-4 sm:pl-6 lg:pl-8"
-    >
-      {cards.map((card, index) => (
-        <div
-          key={`${ariaHidden ? 'ghost' : 'live'}-${index}`}
-          className="flex shrink-0"
-        >
-          {card}
-        </div>
-      ))}
-      <div aria-hidden="true" className="w-px shrink-0" />
+        {[...cards, ...cards].map((card, index) => (
+          <SwiperSlide key={index} className="!w-auto">
+            <div className="px-1.5 sm:px-2">{card}</div>
+          </SwiperSlide>
+        ))}
+      </Swiper>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 sm:w-12 lg:w-16"
+        style={{
+          background:
+            'linear-gradient(90deg, var(--page-background) 0%, transparent 100%)',
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 sm:w-12 lg:w-16"
+        style={{
+          background:
+            'linear-gradient(270deg, var(--page-background) 0%, transparent 100%)',
+        }}
+      />
     </div>
   )
 }
@@ -900,22 +690,36 @@ function GameListItem({
       aria-label={`${openStoreLabel}: ${displayName}`}
       className="group flex min-w-0 items-stretch gap-3 border-b border-slate-200/70 py-3 outline-none first:pt-1 last:border-b-0 dark:border-[#2b2f36]"
     >
-      <div className="relative min-h-[5.5rem] w-[38%] max-w-[12rem] shrink-0 self-stretch overflow-hidden rounded-[0.9rem] bg-[linear-gradient(135deg,#0f172a_0%,#334155_48%,#0f766e_100%)] shadow-[0_8px_22px_-18px_rgba(15,23,42,0.38)] transition duration-300 group-hover:brightness-105 group-focus-visible:ring-2 group-focus-visible:ring-emerald-500 dark:shadow-none">
-        <span className="absolute inset-0 flex items-center justify-center px-2 text-center text-[0.68rem] font-semibold text-white/80">
-          {displayName}
-        </span>
-        <img
-          src={imageUrl}
-          alt={displayName}
-          width={616}
-          height={353}
-          loading="lazy"
-          decoding="async"
-          className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.035]"
-          onError={(event) => {
-            event.currentTarget.style.display = 'none'
-          }}
-        />
+      <div
+        className={cn(
+          'relative min-h-[5.5rem] w-[38%] max-w-[12rem] shrink-0 self-stretch rounded-[0.9rem] transition duration-300 group-hover:brightness-105 group-focus-visible:ring-2 group-focus-visible:ring-emerald-500 dark:shadow-none',
+          isComplete
+            ? `${ACHIEVEMENT_COMPLETE_FRAME} p-[2px] shadow-[0_8px_22px_-18px_rgba(245,158,11,0.8)]`
+            : 'overflow-hidden bg-[linear-gradient(135deg,#0f172a_0%,#334155_48%,#0f766e_100%)] shadow-[0_8px_22px_-18px_rgba(15,23,42,0.38)]'
+        )}
+      >
+        <div
+          className={cn(
+            'absolute overflow-hidden rounded-[0.9rem] bg-[linear-gradient(135deg,#0f172a_0%,#334155_48%,#0f766e_100%)]',
+            isComplete ? 'inset-[2px] rounded-[calc(0.9rem-2px)]' : 'inset-0'
+          )}
+        >
+          <span className="absolute inset-0 flex items-center justify-center px-2 text-center text-[0.68rem] font-semibold text-white/80">
+            {displayName}
+          </span>
+          <img
+            src={imageUrl}
+            alt={displayName}
+            width={616}
+            height={353}
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.035]"
+            onError={(event) => {
+              event.currentTarget.style.display = 'none'
+            }}
+          />
+        </div>
       </div>
 
       <div className="flex min-h-[6.5rem] min-w-0 flex-1 flex-col py-0.5">
@@ -1147,37 +951,52 @@ export function Games() {
   }, [dashboard?.replay, dashboard?.replays])
 
   const buildReplayDetailCards = (replay: SteamYearReview): ReactNode[] => {
-    const maxMonthHours = Math.max(1, ...replay.months.map((month) => month.hours))
+    const maxMonthHours = Math.max(
+      1,
+      ...replay.months.map((month) => month.hours)
+    )
     const platformRows = [
-      { label: t('games.replay.windows'), value: replay.platformSharePercent.windows, tone: '#3b82f6' },
-      { label: t('games.replay.macos'), value: replay.platformSharePercent.macos, tone: '#f43f5e' },
-      { label: t('games.replay.controller'), value: replay.platformSharePercent.controller, tone: '#10b981' },
+      {
+        label: t('games.replay.windows'),
+        value: replay.platformSharePercent.windows,
+        tone: 'rgba(255,255,255,0.9)',
+      },
+      {
+        label: t('games.replay.macos'),
+        value: replay.platformSharePercent.macos,
+        tone: 'rgba(255,255,255,0.9)',
+      },
+      {
+        label: t('games.replay.controller'),
+        value: replay.platformSharePercent.controller,
+        tone: 'rgba(255,255,255,0.9)',
+      },
     ]
 
     return [
       <ReplayRailCard
         key={`${replay.year}-overview`}
-        index={0}
+        accent="#059669"
         className="w-full sm:w-full lg:w-full"
         kicker={t('games.replay.overviewKicker')}
         title={`${replay.year} ${t('games.replay.overviewTitle')}`}
-        icon={<Sparkles className="h-3.5 w-3.5" />}
+        icon={<PiSparkleDuotone />}
       >
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-5xl leading-none font-semibold tracking-tight text-slate-950 tabular-nums dark:text-slate-50">
+            <p className="text-5xl leading-none font-semibold tracking-tight text-white tabular-nums">
               {formatInteger(replay.totalSessions, locale)}
             </p>
-            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+            <p className="mt-2 text-sm text-white/75">
               {t('games.replay.sessions')}
             </p>
           </div>
           {replay.totalPlaytimeHours !== null ? (
             <div className="text-right">
-              <p className="text-2xl font-semibold text-slate-950 tabular-nums dark:text-slate-50">
+              <p className="text-2xl font-semibold text-white tabular-nums">
                 {formatInteger(replay.totalPlaytimeHours, locale)}
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-white/75">
                 {t('games.stats.unitHours')}
               </p>
             </div>
@@ -1187,36 +1006,36 @@ export function Games() {
           href={replay.sourceUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="group mt-4 inline-flex items-center gap-1.5 border-b border-slate-300 pb-0.5 text-xs font-medium text-slate-600 transition hover:border-slate-900 hover:text-slate-950 dark:border-white/20 dark:text-slate-400 dark:hover:border-white dark:hover:text-white"
+          className="group mt-4 inline-flex items-center gap-1.5 border-b border-white/40 pb-0.5 text-xs font-medium text-white/80 transition hover:border-white hover:text-white"
         >
-          <ExternalLink className="h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+          <ExternalLink className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           {t('games.replay.openOriginal')}
         </a>
       </ReplayRailCard>,
 
       <ReplayRailCard
         key={`${replay.year}-games`}
-        index={1}
+        accent="#e11d48"
         className="w-full sm:w-full lg:w-full"
         kicker={t('games.replay.topGamesKicker')}
         title={t('games.replay.topGamesTitle')}
-        icon={<Gamepad2 className="h-3.5 w-3.5" />}
+        icon={<PiGameControllerDuotone />}
       >
         <div className="space-y-2">
           {replay.games.slice(0, 5).map((game) => (
             <div key={game.appid} className="flex items-center gap-3">
-              <span className="w-4 shrink-0 font-mono text-xs text-slate-400 tabular-nums dark:text-slate-500">
+              <span className="w-4 shrink-0 font-mono text-xs text-white/60 tabular-nums">
                 {game.rank}
               </span>
               <a
                 href={`https://store.steampowered.com/app/${game.appid}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-w-0 flex-1 truncate text-sm font-medium text-slate-700 transition hover:text-slate-950 dark:text-slate-300 dark:hover:text-white"
+                className="min-w-0 flex-1 truncate text-sm font-medium text-white/90 transition hover:text-white"
               >
                 {game.name}
               </a>
-              <span className="shrink-0 text-sm font-semibold text-slate-950 tabular-nums dark:text-slate-50">
+              <span className="shrink-0 text-sm font-semibold text-white tabular-nums">
                 {game.sharePercent}%
               </span>
             </div>
@@ -1226,23 +1045,29 @@ export function Games() {
 
       <ReplayRailCard
         key={`${replay.year}-achievements`}
-        index={2}
+        accent="#d97706"
         className="w-full sm:w-full lg:w-full"
         kicker={t('games.replay.achievementsKicker')}
         title={t('games.replay.achievementsTitle')}
-        icon={<Trophy className="h-3.5 w-3.5" />}
+        icon={<PiTrophyDuotone />}
       >
         <div className="grid grid-cols-3 gap-3">
           {[
-            { value: replay.achievements.unlocked, label: t('games.replay.unlocked') },
+            {
+              value: replay.achievements.unlocked,
+              label: t('games.replay.unlocked'),
+            },
             { value: replay.achievements.rare, label: t('games.replay.rare') },
-            { value: replay.achievements.games, label: t('games.replay.achievementGames') },
+            {
+              value: replay.achievements.games,
+              label: t('games.replay.achievementGames'),
+            },
           ].map((item) => (
             <div key={item.label}>
-              <p className="text-3xl leading-none font-semibold text-slate-950 tabular-nums dark:text-slate-50">
+              <p className="text-3xl leading-none font-semibold text-white tabular-nums">
                 {formatInteger(item.value, locale)}
               </p>
-              <p className="mt-2 text-[0.7rem] leading-tight text-slate-500 dark:text-slate-400">
+              <p className="mt-2 text-[0.7rem] leading-tight text-white/75">
                 {item.label}
               </p>
             </div>
@@ -1252,22 +1077,22 @@ export function Games() {
 
       <ReplayRailCard
         key={`${replay.year}-platforms`}
-        index={3}
+        accent="#2563eb"
         className="w-full sm:w-full lg:w-full"
         kicker={t('games.replay.platformKicker')}
         title={t('games.replay.platformTitle')}
-        icon={<BarChart3 className="h-3.5 w-3.5" />}
+        icon={<PiChartBarDuotone />}
       >
         <div className="space-y-3">
           {platformRows.map((row) => (
             <div key={row.label}>
               <div className="mb-1.5 flex items-center justify-between text-xs">
-                <span className="text-slate-600 dark:text-slate-300">{row.label}</span>
-                <span className="font-semibold text-slate-950 tabular-nums dark:text-slate-50">
+                <span className="text-white/85">{row.label}</span>
+                <span className="font-semibold text-white tabular-nums">
                   {row.value}%
                 </span>
               </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/10">
+              <div className="h-1.5 overflow-hidden rounded-full bg-white/25">
                 <div
                   className="h-full rounded-full"
                   style={{ width: `${row.value}%`, backgroundColor: row.tone }}
@@ -1280,24 +1105,29 @@ export function Games() {
 
       <ReplayRailCard
         key={`${replay.year}-months`}
-        index={4}
+        accent="#0891b2"
         className="w-full sm:w-full lg:w-full"
         kicker={t('games.replay.monthKicker')}
         title={t('games.replay.monthTitle')}
-        icon={<CalendarDays className="h-3.5 w-3.5" />}
+        icon={<PiCalendarDotsDuotone />}
       >
         <div className="flex h-24 items-end gap-1.5">
           {replay.months.map((month) => (
-            <div key={month.month} className="group flex h-full flex-1 items-end">
+            <div
+              key={month.month}
+              className="group flex h-full flex-1 items-end"
+            >
               <div
-                className="w-full rounded-t-[4px] bg-slate-900/80 transition group-hover:bg-emerald-500 dark:bg-slate-100/80 dark:group-hover:bg-emerald-400"
-                style={{ height: `${Math.max(4, (month.hours / maxMonthHours) * 100)}%` }}
+                className="w-full rounded-t-[4px] bg-white/35 transition group-hover:bg-white"
+                style={{
+                  height: `${Math.max(4, (month.hours / maxMonthHours) * 100)}%`,
+                }}
                 title={`${month.month}: ${month.hours}h`}
               />
             </div>
           ))}
         </div>
-        <div className="mt-2 flex justify-between font-mono text-[0.62rem] text-slate-400 dark:text-slate-500">
+        <div className="mt-2 flex justify-between font-mono text-[0.62rem] text-white/60">
           <span>01</span>
           <span>12</span>
         </div>
@@ -1305,26 +1135,46 @@ export function Games() {
 
       <ReplayRailCard
         key={`${replay.year}-community`}
-        index={5}
+        accent="#7c3aed"
         className="w-full sm:w-full lg:w-full"
         kicker={t('games.replay.communityKicker')}
         title={t('games.replay.communityTitle')}
-        icon={<Users className="h-3.5 w-3.5" />}
+        icon={<PiUsersThreeDuotone />}
       >
         <div className="grid grid-cols-2 gap-x-4 gap-y-3">
           {[
-            { value: replay.byNumbers.friendsAdded, label: t('games.replay.friends'), icon: <Users className="h-3.5 w-3.5" /> },
-            { value: replay.byNumbers.badgesEarned, label: t('games.replay.badges'), icon: <Sparkles className="h-3.5 w-3.5" /> },
-            { value: replay.byNumbers.reviewsWritten, label: t('games.replay.reviews'), icon: <MessageSquareText className="h-3.5 w-3.5" /> },
-            { value: replay.byNumbers.giftsSent, label: t('games.replay.gifts'), icon: <Gift className="h-3.5 w-3.5" /> },
-            { value: replay.byNumbers.workshopSubscriptions, label: t('games.replay.workshop'), icon: <Gamepad2 className="h-3.5 w-3.5" /> },
+            {
+              value: replay.byNumbers.friendsAdded,
+              label: t('games.replay.friends'),
+              icon: <Users className="h-3.5 w-3.5" />,
+            },
+            {
+              value: replay.byNumbers.badgesEarned,
+              label: t('games.replay.badges'),
+              icon: <Sparkles className="h-3.5 w-3.5" />,
+            },
+            {
+              value: replay.byNumbers.reviewsWritten,
+              label: t('games.replay.reviews'),
+              icon: <MessageSquareText className="h-3.5 w-3.5" />,
+            },
+            {
+              value: replay.byNumbers.giftsSent,
+              label: t('games.replay.gifts'),
+              icon: <Gift className="h-3.5 w-3.5" />,
+            },
+            {
+              value: replay.byNumbers.workshopSubscriptions,
+              label: t('games.replay.workshop'),
+              icon: <Gamepad2 className="h-3.5 w-3.5" />,
+            },
           ].map((item) => (
             <div key={item.label} className="flex items-center gap-2">
-              <span className="text-slate-400 dark:text-slate-500">{item.icon}</span>
-              <span className="text-sm font-semibold text-slate-950 tabular-nums dark:text-slate-50">
+              <span className="text-white/70">{item.icon}</span>
+              <span className="text-sm font-semibold text-white tabular-nums">
                 {formatInteger(item.value, locale)}
               </span>
-              <span className="min-w-0 truncate text-xs text-slate-500 dark:text-slate-400">
+              <span className="min-w-0 truncate text-xs text-white/75">
                 {item.label}
               </span>
             </div>
@@ -1336,56 +1186,41 @@ export function Games() {
 
   const replayYearCards = useMemo(
     () =>
-      replayYears.map((replay, index) => {
+      replayYears.map((replay) => {
         const topGame = replay.games[0]
 
         return (
           <ReplayRailCard
             key={replay.year}
-            index={index}
             coverImage={topGame?.headerImage}
             kicker={t('games.replay.yearKicker')}
             title={`${replay.year} ${t('games.replay.yearTitle')}`}
             icon={<CalendarDays className="h-3.5 w-3.5" />}
           >
-            <div className="space-y-3">
-              <div className="flex items-end justify-between gap-3">
-                <div>
-                  <p className="text-4xl leading-none font-semibold tracking-tight text-white tabular-nums">
-                    {formatInteger(replay.totalSessions, locale)}
-                  </p>
-                  <p className="mt-1 text-xs text-white/70">
-                    {t('games.replay.sessions')}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedReplay(replay)}
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/50 bg-white/95 px-3 text-xs font-semibold text-slate-950 transition hover:-translate-y-0.5 hover:bg-white active:translate-y-0"
-                >
-                  {t('games.replay.viewDetails')}
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </button>
-              </div>
-              {topGame ? (
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[0.68rem] font-medium text-white/80 backdrop-blur-sm">
-                  <span className="font-mono text-white/60">#1</span>
-                  <span>{topGame.sharePercent}%</span>
-                </div>
-              ) : null}
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedReplay(replay)}
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/50 bg-white/95 px-3 text-xs font-semibold text-slate-950 transition hover:-translate-y-0.5 hover:bg-white active:translate-y-0"
+              >
+                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('games.replay.viewDetails')}
+              </button>
               <a
                 href={replay.sourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group inline-flex items-center gap-1.5 border-b border-white/40 pb-0.5 text-xs font-medium text-white/80 transition hover:border-white hover:text-white"
+                aria-label={t('games.replay.openOriginal')}
+                title={t('games.replay.openOriginal')}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/40 bg-white/15 text-white transition hover:-translate-y-0.5 hover:border-white/70 hover:bg-white/25 active:translate-y-0"
               >
-                {t('games.replay.openOriginal')}
+                <SiSteam className="h-4 w-4" aria-hidden="true" />
               </a>
             </div>
           </ReplayRailCard>
         )
       }),
-    [replayYears, t, locale]
+    [replayYears, t]
   )
 
   const totalPages = Math.max(1, Math.ceil(filteredGames.length / itemsPerPage))
@@ -1398,15 +1233,9 @@ export function Games() {
         type="button"
         aria-pressed={shelfDepth}
         aria-label={
-          shelfDepth
-            ? t('games.layout.flat')
-            : t('games.layout.depth3d')
+          shelfDepth ? t('games.layout.flat') : t('games.layout.depth3d')
         }
-        title={
-          shelfDepth
-            ? t('games.layout.flat')
-            : t('games.layout.depth3d')
-        }
+        title={shelfDepth ? t('games.layout.flat') : t('games.layout.depth3d')}
         onClick={() => setShelfDepth((current) => !current)}
         className={cn(
           'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500',
@@ -1486,7 +1315,10 @@ export function Games() {
           recentLabel: t('games.library.recentPlaytimeShort', {
             hours: formatHours(game.recentPlaytimeMinutes, locale),
           }),
-          achievementsLabel: formatAchievementValue(game.achievementStats, locale),
+          achievementsLabel: formatAchievementValue(
+            game.achievementStats,
+            locale
+          ),
           achievementPercent: Math.round(progress.ratio * 100),
           hasAchievements: progress.totalCount > 0,
           statusLabel,
@@ -1537,132 +1369,139 @@ export function Games() {
 
       <div className="overflow-x-hidden">
         <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:py-10">
-          <section className="relative overflow-hidden rounded-[30px] border border-slate-200/70 bg-white/82 p-5 shadow-[0_10px_28px_-24px_rgba(15,23,42,0.34)] backdrop-blur-xl sm:p-6 dark:border-0 dark:bg-[#17191c] dark:shadow-none">
-            <div className="grid gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(320px,0.95fr)] lg:items-stretch">
-              <div className="flex min-w-0 flex-col justify-between gap-6">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                  <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-[22px] bg-slate-100 shadow-[0_8px_20px_-18px_rgba(15,23,42,0.3)] ring-1 ring-slate-200/80 sm:h-24 sm:w-24 dark:bg-[#101215] dark:shadow-none dark:ring-white/10">
-                    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-px bg-white/70 dark:bg-white/20" />
-                    {dashboard?.profile.avatarUrl ? (
-                      <img
-                        src={dashboard.profile.avatarGifUrl || dashboard.profile.avatarUrl}
-                        alt={dashboard.profile.personaName}
-                        width={96}
-                        height={96}
-                        loading="eager"
-                        decoding="async"
-                        className={cn(
-                          'h-full w-full object-cover',
-                          !dashboard.profile.avatarGifUrl && 'steam-avatar-live'
-                        )}
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-emerald-600 text-2xl font-semibold text-white">
-                        M
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <h1 className="text-4xl leading-none font-semibold tracking-tight text-slate-950 sm:text-5xl dark:text-slate-50">
-                      {dashboard
-                        ? t('games.hero.title', {
-                            name: dashboard.profile.personaName,
-                          })
-                        : title}
-                    </h1>
-                    {dashboard ? (
-                      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-500 dark:text-slate-400">
-                        {dashboard.profile.level != null ? (
-                          <SteamLevelRing
-                            level={dashboard.profile.level}
-                            progressPercent={dashboard.profile.levelProgress}
-                            label={t('games.profile.level')}
-                          />
-                        ) : null}
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <a
-                    href={dashboard?.profile.profileUrl || '#'}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={cn(
-                      'group inline-flex h-10 items-center gap-2 rounded-[12px] border px-3 text-sm font-semibold transition duration-200 hover:-translate-y-0.5 active:translate-y-0',
-                      dashboard
-                        ? 'border-slate-900/80 bg-[linear-gradient(180deg,#1e293b_0%,#0f172a_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_8px_16px_-10px_rgba(15,23,42,0.8)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_12px_20px_-12px_rgba(15,23,42,0.9)] dark:border-white/80 dark:bg-[linear-gradient(180deg,#f8fafc_0%,#e2e8f0_100%)] dark:text-slate-950 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_16px_-10px_rgba(0,0,0,0.7)]'
-                        : 'pointer-events-none border-slate-200 bg-slate-100 text-slate-400 dark:border-white/10 dark:bg-[#23262c] dark:text-slate-500'
-                    )}
-                  >
-                    <ExternalLink className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                    {t('games.profile.openProfile')}
-                  </a>
-
-                  <a
-                    href={dashboard?.profile.reviewsUrl || '#'}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={cn(
-                      'group inline-flex h-10 items-center gap-2 rounded-[12px] border px-3 text-sm font-semibold transition duration-200 hover:-translate-y-0.5 active:translate-y-0',
-                      dashboard
-                        ? 'border-slate-200/90 bg-[linear-gradient(180deg,#ffffff_0%,#f1f5f9_100%)] text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_8px_16px_-12px_rgba(15,23,42,0.35)] hover:border-slate-300 hover:shadow-[inset_0_1px_0_rgba(255,255,255,1),0_12px_20px_-12px_rgba(15,23,42,0.45)] dark:border-white/10 dark:bg-[linear-gradient(180deg,#1b1f25_0%,#101215_100%)] dark:text-slate-100 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_8px_16px_-12px_rgba(0,0,0,0.8)]'
-                        : 'pointer-events-none border-slate-200/80 bg-slate-100 text-slate-400 dark:border-white/10 dark:bg-[#17191c] dark:text-slate-500'
-                    )}
-                  >
-                    <ExternalLink className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                    {t('games.profile.openReviews')}
-                  </a>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-                <StatTile
-                  accentIndex={0}
-                  label={t('games.stats.totalGames')}
-                  value={formatInteger(
-                    dashboard?.summary.gameCount ?? 0,
-                    locale
-                  )}
-                  icon={<Gamepad2 className="h-20 w-20" />}
-                />
-                <StatTile
-                  accentIndex={1}
-                  label={t('games.stats.totalHours')}
-                  value={`${formatHours(
-                    dashboard?.summary.totalMinutes ?? 0,
-                    locale
-                  )} ${t('games.stats.unitHours')}`}
-                  icon={<Clock3 className="h-20 w-20" />}
-                />
-                <StatTile
-                  accentIndex={2}
-                  label={t('games.stats.recentHours')}
-                  value={`${formatHours(
-                    dashboard?.summary.totalRecentMinutes ?? 0,
-                    locale
-                  )} ${t('games.stats.unitHours')}`}
-                  icon={<TimerReset className="h-20 w-20" />}
-                />
-                <StatTile
-                  accentIndex={3}
-                  label={t('games.stats.totalAchievements')}
-                  value={formatInteger(
-                    dashboard?.summary.totalUnlockedAchievements ?? 0,
-                    locale
-                  )}
-                  icon={<Trophy className="h-20 w-20" />}
-                />
-              </div>
-            </div>
-          </section>
-
           {status === 'loading' ? (
-            <div className="mt-8 flex justify-center">
-              <LoadingCat />
-            </div>
+            <>
+              <div className="min-h-[65vh]" aria-hidden="true" />
+              <LoadingCat persistent />
+            </>
+          ) : null}
+
+          {status === 'ready' && dashboard ? (
+            <section className="relative overflow-hidden rounded-[30px] border border-slate-200/70 bg-white/82 p-5 shadow-[0_10px_28px_-24px_rgba(15,23,42,0.34)] backdrop-blur-xl sm:p-6 dark:border-0 dark:bg-[#17191c] dark:shadow-none">
+              <div className="grid gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(320px,0.95fr)] lg:items-stretch">
+                <div className="flex min-w-0 flex-col justify-between gap-6">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                    <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-[22px] bg-slate-100 shadow-[0_8px_20px_-18px_rgba(15,23,42,0.3)] ring-1 ring-slate-200/80 sm:h-24 sm:w-24 dark:bg-[#101215] dark:shadow-none dark:ring-white/10">
+                      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-px bg-white/70 dark:bg-white/20" />
+                      {dashboard?.profile.avatarUrl ? (
+                        <img
+                          src={
+                            dashboard.profile.avatarGifUrl ||
+                            dashboard.profile.avatarUrl
+                          }
+                          alt={dashboard.profile.personaName}
+                          width={96}
+                          height={96}
+                          loading="eager"
+                          decoding="async"
+                          className={cn(
+                            'h-full w-full object-cover',
+                            !dashboard.profile.avatarGifUrl &&
+                              'steam-avatar-live'
+                          )}
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-emerald-600 text-2xl font-semibold text-white">
+                          M
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <h1 className="text-4xl leading-none font-semibold tracking-tight text-slate-950 sm:text-5xl dark:text-slate-50">
+                        {dashboard
+                          ? t('games.hero.title', {
+                              name: dashboard.profile.personaName,
+                            })
+                          : title}
+                      </h1>
+                      {dashboard ? (
+                        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-500 dark:text-slate-400">
+                          {dashboard.profile.level != null ? (
+                            <SteamLevelRing
+                              level={dashboard.profile.level}
+                              progressPercent={dashboard.profile.levelProgress}
+                              label={t('games.profile.level')}
+                            />
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <a
+                      href={dashboard?.profile.profileUrl || '#'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={cn(
+                        'group inline-flex h-10 items-center gap-2 rounded-[12px] border px-3 text-sm font-semibold transition duration-200 hover:-translate-y-0.5 active:translate-y-0',
+                        dashboard
+                          ? 'border-slate-900/80 bg-[linear-gradient(180deg,#1e293b_0%,#0f172a_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_8px_16px_-10px_rgba(15,23,42,0.8)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_12px_20px_-12px_rgba(15,23,42,0.9)] dark:border-white/80 dark:bg-[linear-gradient(180deg,#f8fafc_0%,#e2e8f0_100%)] dark:text-slate-950 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_16px_-10px_rgba(0,0,0,0.7)]'
+                          : 'pointer-events-none border-slate-200 bg-slate-100 text-slate-400 dark:border-white/10 dark:bg-[#23262c] dark:text-slate-500'
+                      )}
+                    >
+                      <ExternalLink className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      {t('games.profile.openProfile')}
+                    </a>
+
+                    <a
+                      href={dashboard?.profile.reviewsUrl || '#'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={cn(
+                        'group inline-flex h-10 items-center gap-2 rounded-[12px] border px-3 text-sm font-semibold transition duration-200 hover:-translate-y-0.5 active:translate-y-0',
+                        dashboard
+                          ? 'border-slate-200/90 bg-[linear-gradient(180deg,#ffffff_0%,#f1f5f9_100%)] text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_8px_16px_-12px_rgba(15,23,42,0.35)] hover:border-slate-300 hover:shadow-[inset_0_1px_0_rgba(255,255,255,1),0_12px_20px_-12px_rgba(15,23,42,0.45)] dark:border-white/10 dark:bg-[linear-gradient(180deg,#1b1f25_0%,#101215_100%)] dark:text-slate-100 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_8px_16px_-12px_rgba(0,0,0,0.8)]'
+                          : 'pointer-events-none border-slate-200/80 bg-slate-100 text-slate-400 dark:border-white/10 dark:bg-[#17191c] dark:text-slate-500'
+                      )}
+                    >
+                      <ExternalLink className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      {t('games.profile.openReviews')}
+                    </a>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                  <StatTile
+                    accentIndex={0}
+                    label={t('games.stats.totalGames')}
+                    value={formatInteger(
+                      dashboard?.summary.gameCount ?? 0,
+                      locale
+                    )}
+                    icon={<Gamepad2 className="h-20 w-20" />}
+                  />
+                  <StatTile
+                    accentIndex={1}
+                    label={t('games.stats.totalHours')}
+                    value={`${formatHours(
+                      dashboard?.summary.totalMinutes ?? 0,
+                      locale
+                    )} ${t('games.stats.unitHours')}`}
+                    icon={<Clock3 className="h-20 w-20" />}
+                  />
+                  <StatTile
+                    accentIndex={2}
+                    label={t('games.stats.recentHours')}
+                    value={`${formatHours(
+                      dashboard?.summary.totalRecentMinutes ?? 0,
+                      locale
+                    )} ${t('games.stats.unitHours')}`}
+                    icon={<TimerReset className="h-20 w-20" />}
+                  />
+                  <StatTile
+                    accentIndex={3}
+                    label={t('games.stats.totalAchievements')}
+                    value={formatInteger(
+                      dashboard?.summary.totalUnlockedAchievements ?? 0,
+                      locale
+                    )}
+                    icon={<Trophy className="h-20 w-20" />}
+                  />
+                </div>
+              </div>
+            </section>
           ) : null}
 
           {status === 'error' ? (
@@ -1696,10 +1535,7 @@ export function Games() {
                 )}
               </section>
 
-              <section
-                ref={listRef}
-                className="mt-10 scroll-mt-28"
-              >
+              <section ref={listRef} className="mt-10 scroll-mt-28">
                 <div className="relative">
                   <div className="hidden min-w-0 items-center gap-4 sm:flex">
                     <h2 className="shrink-0 text-3xl font-semibold tracking-tight text-slate-950 dark:text-slate-50">
@@ -1759,7 +1595,6 @@ export function Games() {
                           },
                         ]}
                       />
-
                     </div>
                   </div>
 
@@ -1831,7 +1666,6 @@ export function Games() {
                             },
                           ]}
                         />
-
                       </div>
                     </div>
 
@@ -1941,7 +1775,7 @@ export function Games() {
             aria-label={`${selectedReplay.year} ${t('games.replay.title')}`}
             className="relative flex max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-[#111316]"
           >
-            <div className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-200/80 px-5 py-4 dark:border-white/10">
+            <div className="flex shrink-0 items-center justify-between gap-4 px-5 py-4">
               <div>
                 <p className="text-[0.66rem] font-semibold tracking-[0.22em] text-slate-400 uppercase">
                   {t('games.replay.title')}
