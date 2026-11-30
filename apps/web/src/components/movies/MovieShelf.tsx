@@ -101,9 +101,10 @@ interface MovieShelfProps {
   movies: CsvMovieItem[]
   tmdbMap: Record<string, TmdbEnrichedMovie | null>
   locale: string
+  flat?: boolean
 }
 
-export function MovieShelf({ movies, tmdbMap, locale }: MovieShelfProps) {
+export function MovieShelf({ movies, tmdbMap, locale, flat = false }: MovieShelfProps) {
   const { t } = useTranslation()
   const reduced = usePrefersReducedMotion()
   const baseId = useId().replace(/[^\w-]/g, '')
@@ -123,7 +124,6 @@ export function MovieShelf({ movies, tmdbMap, locale }: MovieShelfProps) {
   )
 
   const rootRef = useRef<HTMLDivElement>(null)
-  const pointerRef = useRef<SVGSVGElement>(null)
   const buttons = useRef(new Map<string, HTMLButtonElement>())
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const reviewLinkRef = useRef<HTMLAnchorElement>(null)
@@ -143,7 +143,6 @@ export function MovieShelf({ movies, tmdbMap, locale }: MovieShelfProps) {
   const discRotationRef = useRef(0)
   const hoveredRef = useRef<string | null>(null)
   const openedRef = useRef<Opened | null>(null)
-  const interactedRef = useRef(false)
   const lastFocusedRef = useRef<string | null>(null)
   const settleTimers = useRef(new Map<string, number>())
   const departureRef = useRef<DOMRect | null>(null)
@@ -152,33 +151,15 @@ export function MovieShelf({ movies, tmdbMap, locale }: MovieShelfProps) {
   const runningAnimations = useRef(new Set<Animation>())
 
   const [mounted, setMounted] = useState(false)
-  const [visible, setVisible] = useState(false)
   const [hovered, setHovered] = useState<string | null>(null)
   const [settling, setSettling] = useState<ReadonlySet<string>>(() => new Set())
   const [opened, setOpened] = useState<Opened | null>(null)
   const [focusId, setFocusId] = useState<string | null>(null)
-  const [ghostTarget, setGhostTarget] = useState<string | null>(null)
 
   useEffect(() => {
     if (typeof window === 'undefined' || window.__PRERENDER__) return
     setMounted(true)
   }, [])
-
-  useEffect(() => {
-    if (!mounted) return
-    const root = rootRef.current
-    if (!root) return
-    if (typeof IntersectionObserver === 'undefined') {
-      setVisible(true)
-      return
-    }
-    const observer = new IntersectionObserver(
-      ([entry]) => setVisible(Boolean(entry?.isIntersecting)),
-      { threshold: 0.12 }
-    )
-    observer.observe(root)
-    return () => observer.disconnect()
-  }, [mounted])
 
   useEffect(() => {
     const timers = settleTimers.current
@@ -272,14 +253,18 @@ export function MovieShelf({ movies, tmdbMap, locale }: MovieShelfProps) {
     button.style.setProperty('--ry', '0deg')
   }, [])
 
-  const lean = useCallback((id: string, at: Point) => {
-    const button = buttons.current.get(id)
-    if (!button) return
-    const x = Math.min(1, Math.max(0, at.x))
-    const y = Math.min(1, Math.max(0, at.y))
-    button.style.setProperty('--rx', `${((y - 0.5) * 2 * 11).toFixed(2)}deg`)
-    button.style.setProperty('--ry', `${(-(x - 0.5) * 2 * 15).toFixed(2)}deg`)
-  }, [])
+  const lean = useCallback(
+    (id: string, at: Point) => {
+      if (flat) return
+      const button = buttons.current.get(id)
+      if (!button) return
+      const x = Math.min(1, Math.max(0, at.x))
+      const y = Math.min(1, Math.max(0, at.y))
+      button.style.setProperty('--rx', `${((y - 0.5) * 2 * 11).toFixed(2)}deg`)
+      button.style.setProperty('--ry', `${(-(x - 0.5) * 2 * 15).toFixed(2)}deg`)
+    },
+    [flat]
+  )
 
   const hover = useCallback(
     (id: string | null) => {
@@ -369,14 +354,6 @@ export function MovieShelf({ movies, tmdbMap, locale }: MovieShelfProps) {
     },
     [hover, reduced]
   )
-
-  const claimPanel = useCallback(() => {
-    const current = openedRef.current
-    if (!current || current.byReader) return
-    const next: Opened = { ...current, byReader: true }
-    openedRef.current = next
-    setOpened(next)
-  }, [])
 
   const onDiscPointerDown = useCallback(
     (event: PointerEvent<HTMLSpanElement>) => {
@@ -529,13 +506,6 @@ export function MovieShelf({ movies, tmdbMap, locale }: MovieShelfProps) {
     else if (opened?.phase === 'closing') playClosing()
   }, [opened?.phase, opened?.id, playOpening, playClosing])
 
-  const take = useCallback(() => {
-    interactedRef.current = true
-    setGhostTarget(null)
-    if (pointerRef.current) pointerRef.current.dataset.visible = 'false'
-    if (openedRef.current && !openedRef.current.byReader) close()
-  }, [close])
-
   useEffect(() => {
     if (
       openedRef.current &&
@@ -552,79 +522,6 @@ export function MovieShelf({ movies, tmdbMap, locale }: MovieShelfProps) {
     }, 0)
     return () => window.clearTimeout(timer)
   }, [opened?.id, opened?.byReader, opened?.phase])
-
-  // The ghost pointer is a one-off demo: it stops permanently on the first
-  // real input, and never runs during prerender or with reduced motion.
-  useEffect(() => {
-    if (!mounted || !visible || reduced || allMovies.length === 0) return
-    const ids = allMovies.slice(0, 3).map((movie) => movie.id)
-    const stage = rootRef.current
-    if (!stage) return
-
-    let cancelled = false
-    const timers: number[] = []
-    const wait = (ms: number) =>
-      new Promise<void>((resolve) => {
-        timers.push(window.setTimeout(resolve, ms))
-      })
-
-    const moveTo = (id: string, at: Point) => {
-      const button = buttons.current.get(id)
-      const arrow = pointerRef.current
-      if (!button || !arrow) return
-      const box = button.getBoundingClientRect()
-      const bounds = stage.getBoundingClientRect()
-      arrow.style.transform = `translate3d(${(box.left - bounds.left + box.width * at.x - 5).toFixed(1)}px, ${(box.top - bounds.top + box.height * at.y - 4).toFixed(1)}px, 0)`
-      arrow.dataset.visible = 'true'
-      setGhostTarget(id)
-      hover(id)
-      lean(id, at)
-    }
-
-    const stop = () => {
-      cancelled = true
-      take()
-    }
-    window.addEventListener('pointerdown', stop, { passive: true })
-    window.addEventListener('keydown', stop)
-    window.addEventListener('scroll', stop, { passive: true })
-
-    const run = async () => {
-      await wait(1400)
-      const path: Point[] = [
-        { x: 0.28, y: 0.72 },
-        { x: 0.76, y: 0.3 },
-        { x: 0.55, y: 0.62 },
-      ]
-      while (!cancelled) {
-        for (const [index, id] of ids.entries()) {
-          if (cancelled) return
-          moveTo(id, path[index % path.length])
-          await wait(950)
-        }
-        if (cancelled) return
-        const pick = ids[ids.length - 1]
-        const movie = movies.find((item) => item.id === pick)
-        if (movie) open(movie, false)
-        await wait(1600)
-        if (cancelled) return
-        close()
-        setGhostTarget(null)
-        hover(null)
-        if (pointerRef.current) pointerRef.current.dataset.visible = 'false'
-        await wait(2800)
-      }
-    }
-    void run()
-
-    return () => {
-      cancelled = true
-      timers.forEach((timer) => window.clearTimeout(timer))
-      window.removeEventListener('pointerdown', stop)
-      window.removeEventListener('keydown', stop)
-      window.removeEventListener('scroll', stop)
-    }
-  }, [mounted, visible, reduced, allMovies, movies, hover, lean, open, close, take])
 
   const tabStop = allMovies.some((movie) => movie.id === focusId)
     ? focusId
@@ -662,7 +559,6 @@ export function MovieShelf({ movies, tmdbMap, locale }: MovieShelfProps) {
     } else return
 
     event.preventDefault()
-    take()
     const target = allMovies[Math.min(allMovies.length - 1, Math.max(0, next))]
     if (target) buttons.current.get(target.id)?.focus()
   }
@@ -700,6 +596,7 @@ export function MovieShelf({ movies, tmdbMap, locale }: MovieShelfProps) {
       ref={rootRef}
       className="movie-shelf"
       style={ROOT_VARS}
+      data-flat={flat || undefined}
       inert={Boolean(opened?.byReader && opened.phase !== 'closing')}
     >
       {groups.map((group) => (
@@ -721,14 +618,15 @@ export function MovieShelf({ movies, tmdbMap, locale }: MovieShelfProps) {
           </div>
           <ul className="movie-shelf__grid" aria-label={group.label}>
             {group.movies.map((movie) => {
-              const solid = hovered === movie.id || settling.has(movie.id)
+              const awake = hovered === movie.id || settling.has(movie.id)
+              const solid = !flat && awake
               const tmdb = tmdbMap[movie.id] ?? null
               const poster = tmdb?.posterUrl
               return (
                 <li
                   key={movie.id}
                   className="movie-shelf__slot"
-                  data-awake={solid || undefined}
+                  data-awake={awake || undefined}
                 >
                   <button
                     ref={(element) => {
@@ -738,16 +636,12 @@ export function MovieShelf({ movies, tmdbMap, locale }: MovieShelfProps) {
                     type="button"
                     className="movie-shelf__book"
                     aria-label={`${movie.title}. ${starText(movie.rating)}`}
-                    data-pose={hovered === movie.id ? 'tilt' : 'rest'}
+                    data-pose={solid ? 'tilt' : 'rest'}
                     data-open={opened?.id === movie.id || undefined}
                     tabIndex={tabStop === movie.id ? 0 : -1}
-                    onClick={() => {
-                      take()
-                      open(movie, true)
-                    }}
+                    onClick={() => open(movie, true)}
                     onPointerEnter={(event: PointerEvent<HTMLButtonElement>) => {
                       if (event.pointerType === 'touch') return
-                      take()
                       hover(movie.id)
                       lean(movie.id, shareOf(event))
                     }}
@@ -762,7 +656,6 @@ export function MovieShelf({ movies, tmdbMap, locale }: MovieShelfProps) {
                     onFocus={(event) => {
                       setFocusId(movie.id)
                       if (!event.currentTarget.matches(':focus-visible')) return
-                      take()
                       hover(movie.id)
                       lean(movie.id, { x: 0.5, y: 0.5 })
                     }}
@@ -834,22 +727,6 @@ export function MovieShelf({ movies, tmdbMap, locale }: MovieShelfProps) {
         </section>
       ))}
 
-      <svg
-        ref={pointerRef}
-        className="movie-shelf__ghost"
-        data-visible={ghostTarget ? 'true' : 'false'}
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-      >
-        <path
-          d="M4 2.7 19.1 12l-7 1.4-3.4 6.6L4 2.7Z"
-          fill="var(--text-primary)"
-          stroke="var(--surface-0)"
-          strokeWidth="1.4"
-          strokeLinejoin="round"
-        />
-      </svg>
-
       {mounted && typeof document !== 'undefined'
         ? createPortal(
             <AnimatePresence initial={false}>
@@ -870,8 +747,6 @@ export function MovieShelf({ movies, tmdbMap, locale }: MovieShelfProps) {
                   <div
                     role="presentation"
                     className="pointer-events-none relative flex min-h-full items-center justify-center p-4 sm:p-6"
-                    onPointerDownCapture={claimPanel}
-                    onFocusCapture={claimPanel}
                   >
                     {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- dialog owns Esc/Tab handling */}
                     <div

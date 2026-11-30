@@ -26,9 +26,12 @@ const responseCache = {
   fallback: createResponseCache(),
 }
 
-const cdnCacheControl = 'public, s-maxage=86400, stale-while-revalidate=86400'
+// The client requests /api/steam?v=<snapshot generatedAt>, so each snapshot
+// gets its own cache entry. Keep a real but short TTL: unchanged visits reuse
+// cache, while a regenerated snapshot immediately produces a fresh URL.
+const cdnCacheControl = 'public, s-maxage=900, stale-while-revalidate=900'
 const json = createJsonResponder({
-  cacheControl: 'public, max-age=7200, must-revalidate',
+  cacheControl: 'public, max-age=300, stale-while-revalidate=300',
   cdnCacheControl,
   vercelCacheControl: cdnCacheControl,
 })

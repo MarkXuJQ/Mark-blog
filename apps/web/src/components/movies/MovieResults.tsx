@@ -14,6 +14,7 @@ interface MovieResultsProps {
   totalPages: number
   onPageChange: (page: number) => void
   listRef: React.MutableRefObject<HTMLDivElement | null>
+  flat?: boolean
 }
 
 export function MovieResults({
@@ -26,6 +27,7 @@ export function MovieResults({
   totalPages,
   onPageChange,
   listRef,
+  flat = false,
 }: MovieResultsProps) {
   if (movieCount === 0) {
     return <MovieEmptyState />
@@ -41,7 +43,12 @@ export function MovieResults({
 
   return (
     <>
-      <MovieShelf movies={pageMovies} tmdbMap={tmdbMap} locale={locale} />
+      <MovieShelf
+        movies={pageMovies}
+        tmdbMap={tmdbMap}
+        locale={locale}
+        flat={flat}
+      />
       <Pagination
         currentPage={currentPage}
         totalPages={totalPages}

@@ -1,5 +1,12 @@
 {
   "siteTitle": "Mark 的自留地",
+  "loadingCat": {
+    "label": "正在加载",
+    "loading": "加载中",
+    "halfway": "过半了",
+    "almost": "快好了",
+    "done": "好了!"
+  },
   "nav": {
     "homepage": "主页",
     "blog": "Blog",
@@ -246,6 +253,13 @@
       }
     },
     "searchPlaceholder": "搜索片名、原名、平台或备注…",
+    "searchToggle": "搜索影视",
+    "clearSearch": "清空搜索",
+    "closeSearch": "收起搜索",
+    "layout": {
+      "depth3d": "关闭 3D 封面效果",
+      "flat": "开启 3D 封面效果"
+    },
     "filters": {
       "label": "筛选",
       "allMovies": "全部影片",
@@ -274,29 +288,64 @@
     "layout": {
       "label": "布局",
       "list": "列表",
-      "grid": "格子"
+      "grid": "书架",
+      "depth3d": "关闭 3D 封面效果",
+      "flat": "开启 3D 封面效果"
+    },
+    "shelf": {
+      "openDetail": "查看游戏档案",
+      "close": "关闭",
+      "detailLabel": "游戏档案"
     },
     "hero": {
-      "title": "{{name}} 的游戏库",
-      "updatedAt": "数据刷新时间：{{date}}"
+      "title": "{{name}} 的游戏库"
     },
     "profile": {
       "openProfile": "Steam 主页",
-      "openReviews": "我的评测页"
+      "openReviews": "我的评测页",
+      "level": "Steam 等级"
     },
     "stats": {
-      "totalGames": "游戏总数",
-      "totalHours": "累计时长",
-      "recentHours": "近两周活跃",
-      "totalAchievements": "已获得成就"
+      "totalGames": "游戏库",
+      "totalHours": "总时长",
+      "recentHours": "近两周",
+      "totalAchievements": "成就",
+      "unitGames": "款",
+      "unitHours": "小时",
+      "unitAchievements": "个"
     },
-    "featured": {
-      "title": "常玩游戏",
-      "lifetimeHours": "累计时长",
-      "achievements": "成就数",
-      "noAchievements": "暂无成就",
-      "releaseDate": "发行日期",
-      "noData": "当前没有足够的游玩记录来生成精选卡片。"
+    "replay": {
+      "title": "年度回顾",
+      "yearKicker": "Steam 年度回顾",
+      "yearTitle": "游戏记忆",
+      "viewDetails": "查看详情",
+      "close": "关闭详情",
+      "overviewKicker": "年度速览",
+      "overviewTitle": "游戏记忆",
+      "sessions": "次游戏会话",
+      "openOriginal": "查看 Steam 原始回顾",
+      "topGamesKicker": "年度主角",
+      "topGamesTitle": "最常玩的游戏",
+      "achievementsKicker": "成就图鉴",
+      "achievementsTitle": "解锁的成就",
+      "unlocked": "已解锁",
+      "rare": "稀有成就",
+      "achievementGames": "涉及游戏",
+      "platformKicker": "游玩方式",
+      "platformTitle": "平台与设备",
+      "windows": "Windows",
+      "macos": "macOS",
+      "controller": "手柄",
+      "monthKicker": "时间曲线",
+      "monthTitle": "每月时长",
+      "communityKicker": "社区足迹",
+      "communityTitle": "这一年的我",
+      "friends": "新增好友",
+      "badges": "获得徽章",
+      "reviews": "发表评测",
+      "gifts": "赠送游戏",
+      "workshop": "工坊订阅",
+      "noData": "暂无公开的年度回顾数据。"
     },
     "library": {
       "title": "全部游戏",

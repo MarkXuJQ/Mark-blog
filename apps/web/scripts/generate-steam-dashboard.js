@@ -17,6 +17,10 @@ const OUTPUT_FILE = path.resolve(
   __dirname,
   '../../../content/games/steam-library.json'
 )
+const VERSION_FILE = path.resolve(
+  __dirname,
+  '../../../content/games/steam-library-version.json'
+)
 
 Object.assign(
   process.env,
@@ -87,6 +91,18 @@ async function main() {
     )
 
     writeDashboardFile(payload)
+
+    // The client appends this timestamp to /api/steam so cache entries are
+    // naturally versioned: a fresh snapshot gets a fresh URL, while unchanged
+    // snapshots can still be cached by Chrome and the edge.
+    fs.mkdirSync(path.dirname(VERSION_FILE), { recursive: true })
+    const tempVersionFile = `${VERSION_FILE}.tmp`
+    fs.writeFileSync(
+      tempVersionFile,
+      `${JSON.stringify({ generatedAt: payload.generatedAt }, null, 2)}\n`,
+      'utf-8'
+    )
+    fs.renameSync(tempVersionFile, VERSION_FILE)
 
     console.log(
       `Steam library snapshot updated: ${payload.summary.gameCount} games, ${payload.summary.totalUnlockedAchievements} achievements`

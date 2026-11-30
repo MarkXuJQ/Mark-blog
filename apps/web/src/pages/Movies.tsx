@@ -29,6 +29,7 @@ export function Movies() {
   const [activeCinemaLetterIndex, setActiveCinemaLetterIndex] = useState<
     number | null
   >(null)
+  const [shelfDepth, setShelfDepth] = useState(true)
   const catalog = useMovieCatalog()
   const locale = i18n.language?.startsWith('zh') ? 'zh-CN' : 'en-US'
   const tmdbMap = useTmdbEnrichment(catalog.pageMovies, locale)
@@ -98,6 +99,8 @@ export function Movies() {
               onKeywordChange={catalog.setKeyword}
               movieFilter={catalog.movieFilter}
               onMovieFilterChange={catalog.setMovieFilter}
+              shelfDepth={shelfDepth}
+              onShelfDepthChange={setShelfDepth}
             />
             <MovieResults
               movieCount={catalog.movieItems.length}
@@ -109,6 +112,7 @@ export function Movies() {
               totalPages={catalog.totalPages}
               onPageChange={catalog.setCurrentPage}
               listRef={catalog.listRef}
+              flat={!shelfDepth}
             />
           </div>
 

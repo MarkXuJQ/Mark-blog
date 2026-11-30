@@ -2,9 +2,13 @@ import process from 'node:process'
 
 const STEAM_API_BASE_URL = 'https://api.steampowered.com'
 const STEAM_STORE_BASE_URL = 'https://store.steampowered.com'
+const STEAM_HEADER_IMAGE_BASE =
+  'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps'
 const DEFAULT_STEAM_PROFILE_ID = '76561199085291248'
 const FEATURED_GAME_LIMIT = 6
 const ACHIEVEMENT_CONCURRENCY = 10
+const STEAM_ID64_BASE = 76561197960265728n
+const YEAR_IN_REVIEW_YEARS = [2026, 2025, 2024, 2023, 2022]
 
 export class SteamHttpError extends Error {
   constructor(status, message) {
@@ -66,6 +70,26 @@ async function fetchText(url, options = {}) {
   return response.text()
 }
 
+async function resolveAnimatedAvatarUrl(avatarUrl) {
+  const gifUrl = String(avatarUrl || '')
+    .replace(/_full\.(jpg|jpeg|png)$/i, '_full.gif')
+    .replace(/_medium\.(jpg|jpeg|png)$/i, '_medium.gif')
+  if (!gifUrl || gifUrl === avatarUrl) return null
+
+  try {
+    const response = await fetch(gifUrl, {
+      method: 'HEAD',
+      headers: { accept: 'image/gif' },
+    })
+    if (!response.ok) return null
+    return (response.headers.get('content-type') || '').includes('image/gif')
+      ? gifUrl
+      : null
+  } catch {
+    return null
+  }
+}
+
 function decodeXmlValue(value) {
   const trimmed = String(value || '').trim()
   const withoutCdata = trimmed.replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/i, '$1')
@@ -104,6 +128,55 @@ export async function fetchPlayerSummary(options) {
   return payload?.response?.players?.[0] ?? null
 }
 
+export async function fetchSteamLevel(options) {
+  const { apiKey, steamId } = options
+  if (!apiKey) return null
+
+  // GetBadges carries the same level plus XP progress that Steam's profile
+  // badge ring uses. GetSteamLevel only returns the number.
+  const url = new URL(`${STEAM_API_BASE_URL}/IPlayerService/GetBadges/v1/`)
+  url.searchParams.set('key', apiKey)
+  url.searchParams.set('steamid', steamId)
+
+  try {
+    const payload = await fetchJson(url, {
+      headers: getSteamHeaders(apiKey),
+    })
+    const response = payload?.response || {}
+    const level = Number(response.player_level)
+    if (!Number.isFinite(level) || level <= 0) return null
+
+    const playerXp = Number(response.player_xp)
+    const xpNeededCurrentLevel = Number(response.player_xp_needed_current_level)
+    const xpNeededToLevelUp = Number(response.player_xp_needed_to_level_up)
+
+    let progressPercent = null
+    if (
+      Number.isFinite(playerXp) &&
+      Number.isFinite(xpNeededCurrentLevel) &&
+      Number.isFinite(xpNeededToLevelUp) &&
+      xpNeededToLevelUp > 0
+    ) {
+      const earnedInLevel = Math.max(0, playerXp - xpNeededCurrentLevel)
+      progressPercent = Math.min(
+        100,
+        Math.max(0, Math.round((earnedInLevel / xpNeededToLevelUp) * 100))
+      )
+    }
+
+    return {
+      level,
+      progressPercent,
+      xp: Number.isFinite(playerXp) ? playerXp : null,
+      xpNeededToLevelUp: Number.isFinite(xpNeededToLevelUp)
+        ? xpNeededToLevelUp
+        : null,
+    }
+  } catch {
+    return null
+  }
+}
+
 export async function fetchOwnedGames(options) {
   const { apiKey, steamId, includeAppInfo = true } = options
   const url = new URL(`${STEAM_API_BASE_URL}/IPlayerService/GetOwnedGames/v1/`)
@@ -119,6 +192,154 @@ export async function fetchOwnedGames(options) {
   })
 
   return payload?.response ?? {}
+}
+
+function decodeHtmlAttribute(value) {
+  return String(value || '')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&#x2F;/gi, '/')
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&amp;/g, '&')
+}
+
+function normalizeReplayGame(entry, index, namesByAppId) {
+  const stats = entry?.stats || {}
+  const ranks = entry?.playtime_ranks || {}
+  const appid = Number(entry?.appid)
+
+  return {
+    appid,
+    name: namesByAppId?.get(appid) || `App ${appid}`,
+    headerImage: Number.isFinite(appid) && appid > 0
+      ? `${STEAM_HEADER_IMAGE_BASE}/${appid}/header.jpg`
+      : null,
+    rank: Number(ranks.overall_rank) || index + 1,
+    sessions: Number(stats.total_sessions) || 0,
+    sharePercent: Math.round((Number(stats.total_playtime_percentagex100) || 0) / 100),
+    firstPlayedAt: entry?.rtime_first_played
+      ? new Date(Number(entry.rtime_first_played) * 1000).toISOString()
+      : null,
+  }
+}
+
+function normalizeYearInReview(payload, year, sourceUrl, namesByAppId) {
+  const stats = payload?.playtime_stats || {}
+  const total = stats.total_stats || {}
+  const achievements = stats.summary_stats || {}
+  const byNumbers = stats.by_numbers || {}
+
+  const platformSessions = {
+    windows: Number(total.windows_sessions) || 0,
+    macos: Number(total.macos_sessions) || 0,
+    linux: Number(total.linux_sessions) || 0,
+    controller: Number(total.controller_sessions) || 0,
+    vr: Number(total.vr_sessions) || 0,
+    deck: Number(total.deck_sessions) || 0,
+  }
+  const platformSharePercent = {
+    windows: Math.round((Number(total.windows_playtime_percentagex100) || 0) / 100),
+    macos: Math.round((Number(total.macos_playtime_percentagex100) || 0) / 100),
+    linux: Math.round((Number(total.linux_playtime_percentagex100) || 0) / 100),
+    controller: Math.round((Number(total.controller_playtime_percentagex100) || 0) / 100),
+    vr: Math.round((Number(total.vr_playtime_percentagex100) || 0) / 100),
+    deck: Math.round((Number(total.deck_playtime_percentagex100) || 0) / 100),
+  }
+
+  const games = (Array.isArray(stats.games) ? stats.games : [])
+    .slice(0, 10)
+    .map((entry, index) => normalizeReplayGame(entry, index, namesByAppId))
+
+  const months = (Array.isArray(stats.months) ? stats.months : []).map((entry) => ({
+    month: entry?.rtime_month
+      ? new Date(Number(entry.rtime_month) * 1000).toISOString().slice(0, 7)
+      : '',
+    hours: Math.round((Number(entry?.stats?.total_playtime_seconds) || 0) / 3600),
+    sessions: Number(entry?.stats?.total_sessions) || 0,
+  }))
+
+  const totalSeconds = Number(total.total_playtime_seconds)
+
+  return {
+    year,
+    sourceUrl,
+    totalSessions: Number(total.total_sessions) || 0,
+    totalPlaytimeHours:
+      Number.isFinite(totalSeconds) && totalSeconds > 0
+        ? Math.round(totalSeconds / 3600)
+        : null,
+    platformSessions,
+    platformSharePercent,
+    games,
+    achievements: {
+      unlocked: Number(achievements.total_achievements) || 0,
+      rare: Number(achievements.total_rare_achievements) || 0,
+      games: Number(achievements.total_games_with_achievements) || 0,
+    },
+    demosPlayed: Number(stats.demos_played) || 0,
+    playtestsPlayed: Number(stats.playtests_played) || 0,
+    months,
+    byNumbers: {
+      friendsAdded: Number(byNumbers.friends_added) || 0,
+      badgesEarned: Number(byNumbers.badges_earned) || 0,
+      reviewsWritten: Number(byNumbers.written_reviews) || 0,
+      giftsSent: Number(byNumbers.gifts_sent) || 0,
+      workshopSubscriptions: Number(byNumbers.workshop_subscriptions) || 0,
+    },
+  }
+}
+
+export async function fetchYearInReviews(options = {}) {
+  const steamId = String(options.steamId || DEFAULT_STEAM_PROFILE_ID)
+  const namesByAppId = options.namesByAppId instanceof Map ? options.namesByAppId : null
+  const years = Array.isArray(options.years) && options.years.length > 0
+    ? options.years
+    : YEAR_IN_REVIEW_YEARS
+
+  let accountId
+  try {
+    accountId = (BigInt(steamId) - STEAM_ID64_BASE).toString()
+  } catch {
+    return []
+  }
+
+  const reviews = []
+
+  for (const year of years) {
+    const sourceUrl = `${STEAM_STORE_BASE_URL}/yearinreview/${steamId}/${year}?l=english`
+
+    try {
+      const html = await fetchText(sourceUrl, {
+        headers: { accept: 'text/html,application/xhtml+xml' },
+      })
+      const eresult = html.match(/data-yearinreview_eresults="(\d+)"/)?.[1]
+      // 15 is AccessDenied: Steam still renders the page (title + empty [])
+      // when the replay is not public, so skip it rather than storing a blank year.
+      if (eresult && eresult !== '1') continue
+
+      const pattern = new RegExp(
+        `data-yearinreview_${accountId}_${year}="([^"]+)"`
+      )
+      const raw = html.match(pattern)?.[1]
+      if (!raw) continue
+
+      const payload = JSON.parse(decodeHtmlAttribute(raw))
+      if (!payload?.playtime_stats) continue
+
+      reviews.push(normalizeYearInReview(payload, year, sourceUrl, namesByAppId))
+    } catch {
+      // A missing year or a changed page shape should not break the whole sync.
+    }
+  }
+
+  return reviews.sort((a, b) => b.year - a.year)
+}
+
+export async function fetchYearInReview(options = {}) {
+  const reviews = await fetchYearInReviews(options)
+  return reviews[0] ?? null
 }
 
 async function fetchCommunityProfile(steamId) {
@@ -346,6 +567,7 @@ export function normalizeProfile(player, steamId) {
           : typeof player?.avatar === 'string'
             ? player.avatar
             : '',
+    avatarGifUrl: null,
     profileUrl,
     reviewsUrl: `${profileUrl.replace(/\/?$/, '/')}recommended/`,
   }
@@ -649,12 +871,19 @@ export async function createSteamStaticLibrary(config = getSteamConfig()) {
   let source
 
   if (apiKey) {
-    const [player, ownedGamesResponse] = await Promise.all([
+    const [player, ownedGamesResponse, levelInfo] = await Promise.all([
       fetchPlayerSummary({ apiKey, steamId }),
       fetchOwnedGames({ apiKey, steamId }),
+      fetchSteamLevel({ apiKey, steamId }),
     ])
 
-    profile = normalizeProfile(player, steamId)
+    profile = {
+      ...normalizeProfile(player, steamId),
+      level: levelInfo?.level ?? null,
+      levelProgress: levelInfo?.progressPercent ?? null,
+      levelXp: levelInfo?.xp ?? null,
+      levelXpToNext: levelInfo?.xpNeededToLevelUp ?? null,
+    }
     games = sortGamesByPlaytime(
       (Array.isArray(ownedGamesResponse?.games) ? ownedGamesResponse.games : [])
         .map(normalizeOwnedGame)
@@ -674,10 +903,18 @@ export async function createSteamStaticLibrary(config = getSteamConfig()) {
 
     profile = {
       ...communityProfile,
+      level: null,
+      levelProgress: null,
+      levelXp: null,
+      levelXpToNext: null,
       reviewsUrl: `${communityProfile.profileUrl.replace(/\/?$/, '/')}recommended/`,
     }
     games = sortGamesByPlaytime(communityGames)
     source = 'community_xml'
+  }
+
+  if (profile) {
+    profile.avatarGifUrl = await resolveAnimatedAvatarUrl(profile.avatarUrl)
   }
 
   const gamesWithAchievements = mergeAchievementStatsIntoGames(
@@ -688,6 +925,11 @@ export async function createSteamStaticLibrary(config = getSteamConfig()) {
     gamesWithAchievements,
     achievementMap
   )
+  const namesByAppId = new Map(
+    gamesWithAchievements.map((game) => [game.appid, game.nameZh || game.name])
+  )
+  const replays = await fetchYearInReviews({ steamId, namesByAppId })
+  const replay = replays[0] ?? null
 
   return {
     generatedAt: new Date().toISOString(),
@@ -695,6 +937,8 @@ export async function createSteamStaticLibrary(config = getSteamConfig()) {
     profile,
     summary: summarizeDashboard(gamesWithAchievements, achievementMap),
     featured,
+    replay,
+    replays,
     games: gamesWithAchievements,
   }
 }

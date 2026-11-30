@@ -294,6 +294,7 @@ export function LifeClockDisplay({
       <div className={styles.screenCanvas} style={canvasStyle}>
         <svg
           viewBox={`0 0 ${layout.width} ${layout.height}`}
+          preserveAspectRatio="xMidYMid meet"
           className={styles.screenSvg}
           role="img"
           aria-label={screenLabel}
