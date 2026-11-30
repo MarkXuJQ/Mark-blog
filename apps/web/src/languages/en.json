@@ -1,5 +1,12 @@
 {
   "siteTitle": "Mark's Backyard",
+  "loadingCat": {
+    "label": "Loading",
+    "loading": "Loading",
+    "halfway": "Halfway",
+    "almost": "Almost",
+    "done": "Done!"
+  },
   "nav": {
     "homepage": "Homepage",
     "blog": "Blog",

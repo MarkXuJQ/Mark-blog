@@ -1,5 +1,12 @@
 {
   "siteTitle": "Mark 的自留地",
+  "loadingCat": {
+    "label": "正在加载",
+    "loading": "加载中",
+    "halfway": "过半了",
+    "almost": "快好了",
+    "done": "好了!"
+  },
   "nav": {
     "homepage": "主页",
     "blog": "Blog",

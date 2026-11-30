@@ -6,6 +6,7 @@ import { DeferredVercelInsights } from './app/analytics/DeferredVercelInsights'
 import { createPreloadableComponent } from './app/routing/createPreloadableComponent'
 import { normalizePathname } from './app/routing/normalizePathname'
 import i18n from './i18n'
+import { LoadingCat } from './components/ui/LoadingCats'
 
 const LightboxProvider = createPreloadableComponent(() =>
   import('./components/ui/Lightbox').then((module) => module.LightboxProvider)
@@ -108,9 +109,9 @@ function RouteLoading() {
   return (
     <div
       data-prerender-fallback="true"
-      className="mx-auto w-full max-w-3xl px-4 py-12 text-center text-slate-500 dark:text-slate-400"
+      className="mx-auto w-full max-w-3xl px-4 py-12"
     >
-      Loading...
+      <LoadingCat />
     </div>
   )
 }

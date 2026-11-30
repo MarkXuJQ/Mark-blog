@@ -14,6 +14,7 @@ import {
 } from '@/lib/comments/twikooLoader'
 import { decorateCommentAvatars } from '@/lib/comments/commentAvatar'
 import { cn } from '@/lib/classNames'
+import { LoadingCat } from '@/components/ui/LoadingCats'
 
 // Declare Twikoo on window
 declare global {
@@ -822,8 +823,8 @@ export function Comments({
         </p>
         <div ref={mountHostRef} />
         {shouldShowStatus && status === 'loading' ? (
-          <div className="twikoo-loading" aria-hidden="true">
-            <span className="twikoo-loading-spinner" />
+          <div className="twikoo-loading">
+            <LoadingCat maxWidth={220} />
           </div>
         ) : null}
         {!TWIKOO_ENV_ID ? (
@@ -867,19 +868,6 @@ export function Comments({
             display: flex;
             justify-content: center;
             padding: 1.1rem 0 0.4rem;
-        }
-        .twikoo-loading-spinner {
-            box-sizing: border-box;
-            width: 1.15rem;
-            height: 1.15rem;
-            border: 2px solid rgba(148, 163, 184, 0.35);
-            border-top-color: #ff5941;
-            border-radius: 50%;
-            animation: twikoo-loading-spin 0.75s linear infinite;
-        }
-        .dark .twikoo-loading-spinner {
-            border-color: rgba(100, 116, 139, 0.45);
-            border-top-color: #ff9b88;
         }
         /* Twikoo covers the list with a full-area mask on refresh. Keep only a
            small spinner at the bottom so the list underneath stays clean. */
@@ -1836,12 +1824,6 @@ export function Comments({
         .twikoo-wrap .tk-preview-container .token.url,
         .twikoo-wrap .tk-preview-container .token.variable {
             color: var(--tk-code-operator) !important;
-        }
-
-        @keyframes twikoo-loading-spin {
-          to {
-            transform: rotate(360deg);
-          }
         }
 
         @media (max-width: 520px) {

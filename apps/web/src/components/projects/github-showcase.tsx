@@ -2,6 +2,7 @@ import { Star } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { GithubStats, GithubTopRepo } from '@/lib/github/types'
 import { cn } from '@/lib/classNames'
+import { LoadingCat } from '@/components/ui/LoadingCats'
 import { useSectionScrollProgress } from '@/hooks/projects/useSectionScrollProgress'
 import {
   FocusCity,
@@ -345,9 +346,8 @@ export function GithubShowcase({
           <div className="mark-lab-github__layout">
             <div className="mark-lab-github__side">
               {status === 'loading' ? (
-                <div className="mark-lab-github__loading" role="status">
-                  <span aria-hidden="true" />
-                  {strings.totalLabel}
+                <div className="py-4">
+                  <LoadingCat maxWidth={280} />
                 </div>
               ) : status === 'error' || !data ? (
                 <div className="mark-lab-github__error">
