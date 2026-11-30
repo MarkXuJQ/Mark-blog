@@ -1,6 +1,6 @@
 [
   {
-    "date": "2026-11-27",
+    "date": "2026-11-30",
     "title": "Article Component Overhaul, Inline Comments, and the Archive Tag Cloud",
     "description": "Overhauled the article component UI and interaction logic, tightening visuals and behavior; added inline highlight comments and the archive tag cloud, and refreshed the movie page layout.",
     "categories": [
@@ -25,6 +25,11 @@
             "id": "site-update-20261127-4",
             "content": "Refreshed the movie review and movie page components for a consistent card, rating, and detail style.",
             "date": "2026-11-21"
+          },
+          {
+            "id": "site-update-20261130-1",
+            "content": "Rebuilt the games page: slow loads now show the animated cat instead of a placeholder hero and everything appears at once; Year in Review is a draggable, uniformly scrolling rail with leaner cards and 2025 data; fully unlocked games get a single-hue gold progress bar and matching cover frame, the Steam level gained a text label, and the six detail cards use solid colours with consistent icon watermarks.",
+            "date": "2026-11-30"
           }
         ]
       }

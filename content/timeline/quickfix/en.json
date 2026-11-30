@@ -1,5 +1,15 @@
 [
   {
+    "id": "qf-20261130",
+    "date": "2026-11-30",
+    "content": [
+      "The comment submit button now shows a spinner and blocks repeat clicks so a comment cannot be sent twice",
+      "Added a site-wide animated cat loader with four randomly chosen loops that clears itself as soon as real content appears; wired into route fallbacks, homepage radar placeholders, movies and games data loading, recent comments, and the GitHub showcase",
+      "Unified the movies library search behind one component for desktop and mobile, simplified the 3D shelf, and refined card, rating, and detail styling",
+      "Rebuilt the games hero and Steam Year in Review dashboard: Xbox ABXY-coloured stat tiles, a Steam level ring, replay cards with a detail modal, plus snapshot generation and versioned caching"
+    ]
+  },
+  {
     "id": "qf-20261126",
     "date": "2026-11-26",
     "content": [
