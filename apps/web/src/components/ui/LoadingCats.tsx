@@ -24,7 +24,8 @@ let lastTile = -1
 function pickTile() {
   let next = Math.floor(Math.random() * TILES.length)
   if (next === lastTile) {
-    next = (next + 1 + Math.floor(Math.random() * (TILES.length - 1))) % TILES.length
+    next =
+      (next + 1 + Math.floor(Math.random() * (TILES.length - 1))) % TILES.length
   }
   lastTile = next
   return TILES[next]
@@ -250,7 +251,10 @@ function BounceTile() {
       <span className="lc-puff lc-puff-big-right" />
       <span className="lc-puff lc-puff-small lc-puff-small-left" />
       <span className="lc-puff lc-puff-small lc-puff-small-right" />
-      <Cat className="lc-cat lc-bounce-cat" style={box(124, 141, 150, 104, [64, 102])} />
+      <Cat
+        className="lc-cat lc-bounce-cat"
+        style={box(124, 141, 150, 104, [64, 102])}
+      />
       <span className="lc-pad" />
     </div>
   )
@@ -373,26 +377,41 @@ export function LoadingCat({
   maxWidth,
   className,
   persistent = false,
+  hideOnContent = false,
 }: {
   maxWidth?: number | string
   className?: string
   // Callers that own their own loading lifecycle keep the cat until they
   // unmount it, instead of relying on the page-content/timeout heuristics.
   persistent?: boolean
+  // Usually paired with persistent: keep the cat while data is loading, but
+  // remove it immediately once real page content is visible.
+  hideOnContent?: boolean
 } = {}) {
   const { t } = useTranslation()
   const rootRef = useRef<HTMLDivElement | null>(null)
-  const [tile] = useState<LoadingCatTile>(pickTile)
+  const [tile, setTile] = useState<LoadingCatTile>(pickTile)
   const [running, setRunning] = useState(true)
   const contentReady = usePageContentReady()
   const [timedOut, setTimedOut] = useState(false)
-  const hidden = !persistent && (contentReady || timedOut)
+  const hidden = hideOnContent
+    ? contentReady
+    : !persistent && (contentReady || timedOut)
 
   useEffect(() => {
     if (persistent) return
 
     const timer = window.setTimeout(() => setTimedOut(true), LOADER_TIMEOUT_MS)
     return () => window.clearTimeout(timer)
+  }, [persistent])
+
+  // A loader we keep on screen until data arrives should not look frozen on
+  // one tile while a slow request is still in flight.
+  useEffect(() => {
+    if (!persistent) return
+
+    const timer = window.setInterval(() => setTile(pickTile()), 2400)
+    return () => window.clearInterval(timer)
   }, [persistent])
 
   useEffect(() => {
@@ -429,8 +448,10 @@ export function LoadingCat({
       style={
         maxWidth === undefined
           ? undefined
-          : ({ '--lc-max-width':
-              typeof maxWidth === 'number' ? `${maxWidth}px` : maxWidth } as CSSProperties)
+          : ({
+              '--lc-max-width':
+                typeof maxWidth === 'number' ? `${maxWidth}px` : maxWidth,
+            } as CSSProperties)
       }
       role="status"
       aria-busy="true"
@@ -455,5 +476,7 @@ export function LoadingCat({
   // Portal to <body> so `position: fixed` is always relative to the viewport:
   // transformed/contained ancestors would otherwise shift the cat off-centre.
   // The content-aware hide above keeps this overlay from ever lingering.
-  return typeof document === 'undefined' ? loader : createPortal(loader, document.body)
+  return typeof document === 'undefined'
+    ? loader
+    : createPortal(loader, document.body)
 }

@@ -263,12 +263,80 @@ function prerenderedRoutePreviewPlugin(): Plugin {
   }
 }
 
+const DRAFT_POST_PATH_PATTERN =
+  /\/posts\/[^/]+\/(chinese|english)\/[^/]+\.md$/
+
+function isDraftFrontmatter(source: string): boolean {
+  // Only look at the leading frontmatter block (ends at the first '---').
+  if (!source.startsWith('---')) return false
+  const end = source.indexOf('\n---', 3)
+  if (end === -1) return false
+  const frontmatter = source.slice(3, end)
+  return /^isDraft\s*:\s*true\s*$/m.test(frontmatter)
+}
+
+/**
+ * In production builds, replace draft posts (frontmatter `isDraft: true`)
+ * with a stub module so their content never enters the bundle, and strip
+ * draft entries from post-summaries.json so no draft metadata ships either.
+ * Local dev (`vite dev`) is untouched: drafts stay fully visible there.
+ */
+function draftPostStubPlugin(): Plugin {
+  return {
+    name: 'draft-post-stub',
+    enforce: 'post',
+    apply: 'build',
+    transform(_code, id) {
+      const filePath = id.split('?')[0]
+
+      if (DRAFT_POST_PATH_PATTERN.test(filePath)) {
+        if (!fs.existsSync(filePath)) return null
+        if (!isDraftFrontmatter(fs.readFileSync(filePath, 'utf8'))) return null
+
+        return {
+          code: [
+            'export const attributes = { isDraft: true };',
+            'export const html = "";',
+            'export const toc = [];',
+            '',
+          ].join('\n'),
+          map: null,
+        }
+      }
+
+      if (/post-summaries\.json$/.test(filePath)) {
+        if (!fs.existsSync(filePath)) return null
+        try {
+          const summaries: unknown[] = JSON.parse(
+            fs.readFileSync(filePath, 'utf8')
+          )
+          const visible = summaries.filter(
+            (entry) =>
+              typeof entry !== 'object' ||
+              entry === null ||
+              (entry as { isDraft?: unknown }).isDraft !== true
+          )
+          return {
+            code: `export default ${JSON.stringify(visible)};\n`,
+            map: null,
+          }
+        } catch {
+          return null
+        }
+      }
+
+      return null
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
     markdown({ mode: [Mode.HTML, Mode.TOC], markdownIt }),
+    draftPostStubPlugin(),
     vercelApiDevPlugin(),
     prerenderedRoutePreviewPlugin(),
   ],

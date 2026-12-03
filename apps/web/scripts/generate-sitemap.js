@@ -33,6 +33,8 @@ const files = collectPostMarkdownFiles(POSTS_DIR)
 const allPosts = files.map((filePath) => {
   const content = fs.readFileSync(filePath, 'utf-8')
   const { data } = matter(content)
+  // Draft posts (isDraft: true) are excluded from the sitemap.
+  if (data.isDraft === true) return null
   const slug = resolvePostSlug(filePath, data)
 
   return {
@@ -43,7 +45,7 @@ const allPosts = files.map((filePath) => {
     updated: data.updated ? new Date(data.updated).toISOString() : null,
     title: data.title || slug,
   }
-})
+}).filter(Boolean)
 
 const postsBySlug = new Map()
 allPosts.forEach((post) => {

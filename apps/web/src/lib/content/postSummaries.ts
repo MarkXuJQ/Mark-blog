@@ -21,6 +21,10 @@ export function getAllPostSummaries(language?: string): BlogPostSummary[] {
       void language
       return summary
     })
+    // In production builds drafts (isDraft: true) must not appear in any
+    // summary-driven surface (lists, archives, search, related posts). Dev
+    // keeps them so drafts stay browsable locally.
+    .filter((post) => !(import.meta.env.PROD && post.isDraft))
   summaries.sort(
     (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
   )

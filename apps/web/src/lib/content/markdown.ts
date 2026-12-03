@@ -8,6 +8,7 @@ export interface MarkdownPostAttributes {
   image?: string
   tags?: string[]
   category?: string
+  isDraft?: boolean
   [key: string]: unknown
 }
 
