@@ -92,6 +92,17 @@
       "useRich": "Rich",
       "useSimple": "Simple"
     },
+    "layoutSwitcher": {
+      "label": "Switch Layout",
+      "open": "Open layout switcher",
+      "close": "Close layout switcher",
+      "rich": "Rich",
+      "richHint": "Sidebars, cards and full styling",
+      "simple": "Simple",
+      "simpleHint": "Just the text, nothing else",
+      "clean": "Borderless",
+      "cleanHint": "Rich content without chrome"
+    },
     "rss": {
       "subscribe": "Subscribe via RSS"
     },

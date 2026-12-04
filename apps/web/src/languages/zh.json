@@ -92,6 +92,17 @@
       "useRich": "切回丰富",
       "useSimple": "切到简洁"
     },
+    "layoutSwitcher": {
+      "label": "切换布局",
+      "open": "打开切换布局",
+      "close": "关闭布局切换",
+      "rich": "丰富",
+      "richHint": "侧栏、卡片与完整排版",
+      "simple": "简洁",
+      "simpleHint": "只保留正文，专注阅读",
+      "clean": "无框",
+      "cleanHint": "丰富内容，去掉底色与边框"
+    },
     "rss": {
       "subscribe": "RSS 订阅"
     },

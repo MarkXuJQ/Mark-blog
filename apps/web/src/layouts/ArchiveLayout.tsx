@@ -1,7 +1,11 @@
 import { Outlet, useLocation } from 'react-router-dom'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { LeftSidebarWidget, StatsWidget } from '@/components/blog/BlogWidgets'
+import {
+  LeftSidebarWidget,
+  QuickLinksWidget,
+  StatsWidget,
+} from '@/components/blog/BlogWidgets'
 import { TagCloudWidget } from '@/components/blog/TagCloudWidget'
 import { MobileBlogDrawer } from '@/components/blog/MobileBlogDrawer'
 import { ReaderModeToggle } from '@/components/blog/ReaderModeToggle'
@@ -27,7 +31,7 @@ export function ArchiveLayout() {
   const { pathname } = useLocation()
   const posts = getAllPostSummaries(i18n.language)
   const isLinksPage = normalizePathname(pathname) === '/links'
-  const { isMounted, simpleMode, setSimpleMode } = useReaderMode()
+  const { isMounted, mode, setMode, simpleMode, cleanMode } = useReaderMode()
   const [selectedTags, setSelectedTags] = useState<string[]>([])
 
   // Post tags support multi-select; clicking one toggles just that tag.
@@ -75,7 +79,12 @@ export function ArchiveLayout() {
           simpleMode && styles.simpleLayoutGrid
         )}
       >
-        <aside className={cn(styles.leftSidebar, simpleMode && '!hidden')}>
+        <aside
+          className={cn(
+            styles.leftSidebar,
+            (simpleMode || cleanMode) && '!hidden'
+          )}
+        >
           <div className={styles.stickyWrapper}>
             <LeftSidebarWidget />
           </div>
@@ -86,7 +95,7 @@ export function ArchiveLayout() {
           className={cn(
             styles.mainContent,
             isLinksPage && styles.linksMainContent,
-            simpleMode && styles.simpleMainContent
+            (simpleMode || cleanMode) && styles.simpleMainContent
           )}
         >
           <Outlet context={outletContext} />
@@ -94,8 +103,9 @@ export function ArchiveLayout() {
 
         {!isLinksPage ? (
           <aside className={cn(styles.rightSidebar, simpleMode && '!hidden')}>
-            <div className={styles.stickyWrapper}>
-              <StatsWidget posts={posts} />
+            <div className={cn(styles.stickyWrapper, cleanMode && 'space-y-2')}>
+              {cleanMode ? <QuickLinksWidget /> : null}
+              <StatsWidget posts={posts} compact={cleanMode} />
               <TagCloudWidget
                 posts={posts}
                 selectedTag={cloudSelectedTag}
@@ -108,14 +118,8 @@ export function ArchiveLayout() {
 
       {isMounted ? (
         <>
-          <ReaderModeToggle
-            simpleMode={simpleMode}
-            onToggle={() => setSimpleMode((prev) => !prev)}
-          />
-          <MobileBlogDrawer
-            simpleMode={simpleMode}
-            onToggleMode={() => setSimpleMode((prev) => !prev)}
-          />
+          <ReaderModeToggle mode={mode} onChange={setMode} />
+          <MobileBlogDrawer mode={mode} onModeChange={setMode} />
         </>
       ) : null}
     </div>

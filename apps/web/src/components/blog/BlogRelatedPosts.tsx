@@ -49,7 +49,7 @@ export function BlogRelatedPosts({
 
   return (
     <aside className={styles.wrapper}>
-      <div className={styles.panel}>
+      <div className={styles.panel} data-blog-surface="card">
         <div className={styles.header}>
           <span className={styles.title}>{t('blog.recommend.title')}</span>
         </div>

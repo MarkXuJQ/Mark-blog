@@ -25,7 +25,7 @@ export function BlogPostLayout() {
   const { pathname, hash } = useLocation()
   const { slug } = useParams()
   const [isMobileTocOpen, setIsMobileTocOpen] = useState(false)
-  const { isMounted, simpleMode, setSimpleMode } = useReaderMode()
+  const { isMounted, mode, setMode, simpleMode, cleanMode } = useReaderMode()
 
   const mainRef = useRef<HTMLElement | null>(null)
   const { toc, activeId } = useArticleToc(
@@ -72,10 +72,13 @@ export function BlogPostLayout() {
     <AnnotationProvider commentPath={commentPath}>
       <div className={styles.container}>
         <span id="page-top" />
-        <div
-          className={cn(styles.layoutGrid, simpleMode && styles.simpleLayoutGrid)}
-        >
-          <aside className={cn(styles.leftSidebar, simpleMode && '!hidden')}>
+        <div className={cn(styles.layoutGrid, simpleMode && styles.simpleLayoutGrid)}>
+          <aside
+            className={cn(
+              styles.leftSidebar,
+              (simpleMode || cleanMode) && '!hidden'
+            )}
+          >
             <div className={styles.stickyWrapper}>
               <LeftSidebarWidget />
             </div>
@@ -86,7 +89,7 @@ export function BlogPostLayout() {
             ref={mainRef}
             className={cn(
               styles.mainContent,
-              simpleMode && styles.simpleMainContent
+              (simpleMode || cleanMode) && styles.simpleMainContent
             )}
           >
             <Outlet context={outletContext} />
@@ -123,10 +126,7 @@ export function BlogPostLayout() {
 
         {isMounted ? (
           <>
-            <ReaderModeToggle
-              simpleMode={simpleMode}
-              onToggle={() => setSimpleMode((prev) => !prev)}
-            />
+            <ReaderModeToggle mode={mode} onChange={setMode} />
 
             {!isMobileTocOpen ? (
               <button
