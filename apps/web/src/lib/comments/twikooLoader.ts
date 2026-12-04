@@ -444,6 +444,12 @@ export interface TwikooCommentRecord {
   comment: string
   created: number
   replies?: TwikooCommentRecord[]
+  /** Present on replies: the top-level comment this thread belongs to. */
+  pid?: string
+  /** Present on replies: the comment being replied to directly. */
+  rid?: string
+  /** Nickname shown in Twikoo's own "回复 @user" prefix. */
+  ruser?: string
   /** True when the current visitor's token owns this comment. */
   isOwner?: boolean
 }

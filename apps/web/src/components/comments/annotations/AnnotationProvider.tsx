@@ -11,6 +11,7 @@ import {
 import {
   deleteLocalLine,
   loadAnnotationGroups,
+  type AnnotationComment,
   type AnnotationGroup,
   type TextAnchor,
 } from '@/lib/comments/textAnnotations'
@@ -29,6 +30,10 @@ interface AnnotationContextValue {
   closing: boolean
   composerMode: ComposerMode
   openComposer: (anchor: TextAnchor, mode?: ComposerMode) => void
+  /** Article scroll tracking reports the marks it can see. */
+  syncVisibleAnnotations: (ids: string[]) => void
+  /** Marks currently crossing the viewport; `[0]` drives the thread highlight. */
+  visibleAnnotationIds: string[]
   closeComposer: () => void
   /** Called by the panel when its exit animation has finished. */
   finishClose: () => void
@@ -66,6 +71,7 @@ export function AnnotationProvider({
   const [composerMode, setComposerMode] = useState<ComposerMode>('detail')
   const [groups, setGroups] = useState<AnnotationGroup[]>([])
   const groupsVersionRef = useRef(0)
+  const [visibleAnnotationIds, setVisibleAnnotationIds] = useState<string[]>([])
 
   const clearCloseTimer = useCallback(() => {
     if (closeTimerRef.current === null) return
@@ -156,6 +162,37 @@ export function AnnotationProvider({
       ?.click()
   }, [])
 
+  // Word-style tracking: report which highlighted lines cross the middle band
+  // of the viewport, top to bottom. The ids drive the aside's only automatic
+  // behavior — closing when every mark leaves the viewport — and the browse
+  // list highlight. Opening is always explicit (click a mark, chip, thread
+  // row, or the draw-line buttons); the provider never opens the panel itself.
+  const syncVisibleAnnotations = useCallback((ids: string[]) => {
+    setVisibleAnnotationIds((prev) =>
+      prev.length === ids.length && prev.every((id, index) => id === ids[index])
+        ? prev
+        : ids
+    )
+  }, [])
+
+  // Keep the list honest when comments or local lines are removed.
+  useEffect(() => {
+    if (!visibleAnnotationIds.length) return
+    const alive = new Set(groups.map((group) => group.anchor.id))
+    if (visibleAnnotationIds.every((id) => alive.has(id))) return
+    setVisibleAnnotationIds((prev) => prev.filter((id) => alive.has(id)))
+  }, [groups, visibleAnnotationIds])
+
+  useEffect(() => {
+    if (closingRef.current) return
+
+    // The panel's only automatic behavior is closing: when every dashed mark
+    // leaves the viewport, hand the aside back to the TOC/related posts.
+    // Opening is click-driven only, so a mark entering the viewport never
+    // pops the panel open by itself.
+    if (visibleAnnotationIds.length === 0 && draft) closeComposer()
+  }, [closeComposer, draft, visibleAnnotationIds])
+
   const onSaved = useCallback(() => {
     // Keep the composer open after a successful post so the new comment is
     // visible in place; only the draft text is cleared by the composer.
@@ -184,10 +221,19 @@ export function AnnotationProvider({
     async (id: string) => {
       await deleteTwikooComment(id)
       groupsVersionRef.current += 1
+      const withoutComment = (
+        comments: AnnotationComment[]
+      ): AnnotationComment[] =>
+        comments
+          .filter((comment) => comment.id !== id)
+          .map((comment) => ({
+            ...comment,
+            replies: withoutComment(comment.replies),
+          }))
       setGroups((prev) =>
         prev.map((group) => ({
           ...group,
-          comments: group.comments.filter((comment) => comment.id !== id),
+          comments: withoutComment(group.comments),
         }))
       )
       if (draft?.id === id) closeComposer()
@@ -204,6 +250,8 @@ export function AnnotationProvider({
       closing,
       composerMode,
       openComposer,
+      syncVisibleAnnotations,
+      visibleAnnotationIds,
       closeComposer,
       finishClose: unmountComposer,
       groups,
@@ -219,6 +267,8 @@ export function AnnotationProvider({
       closing,
       composerMode,
       openComposer,
+      syncVisibleAnnotations,
+      visibleAnnotationIds,
       closeComposer,
       unmountComposer,
       groups,

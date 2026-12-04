@@ -1,6 +1,7 @@
 import {
   getTwikooCommentsByPath,
   renderCommentHtml,
+  type TwikooCommentRecord,
 } from '@/lib/comments/twikooLoader'
 
 /**
@@ -50,6 +51,8 @@ export interface AnnotationComment {
   html?: string
   /** Twikoo says whether this visitor may delete the comment. */
   isOwner?: boolean
+  /** Replies to this comment, nested by Twikoo's `pid` (not by HTML anchors). */
+  replies: AnnotationComment[]
 }
 
 export interface AnnotationGroup {
@@ -487,6 +490,8 @@ export function deleteLocalLine(path: string, id: string): void {
  * Keep only the safe, simple markup our side composer needs: paragraphs,
  * line breaks and http(s) OwO images. The injected 回到原文 link is removed
  * from the displayed body but its label is still available as `linkText`.
+ * Blockquotes are unwrapped rather than rendered: a reply quoting an
+ * annotation should show its own words, never a second quote box.
  */
 function sanitizeCommentBody(doc: Document): string {
   const host = document.createElement('div')
@@ -536,6 +541,35 @@ function sanitizeCommentBody(doc: Document): string {
   return host.innerHTML
 }
 
+function toAnnotationComment(
+  record: TwikooCommentRecord,
+  repliesByParent: Map<string, TwikooCommentRecord[]>,
+  seen: Set<string>
+): AnnotationComment {
+  const html = record.comment ?? ''
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  const linkText =
+    doc.querySelector('a[data-annotation-link]')?.textContent ?? undefined
+  // Twikoo's COMMENT_GET returns rendered HTML only; derive the plain text
+  // the same way its own UI does when there is no markdown field.
+  const text = doc.body.textContent ?? ''
+  const nextSeen = new Set(seen).add(record.id)
+  return {
+    id: record.id,
+    nick: record.nick || '匿名',
+    avatar: record.avatar,
+    mailMd5: record.mailMd5,
+    text,
+    created: record.created,
+    linkText,
+    html: sanitizeCommentBody(doc),
+    isOwner: record.isOwner === true,
+    replies: (repliesByParent.get(record.id) ?? [])
+      .filter((reply) => !nextSeen.has(reply.id))
+      .map((reply) => toAnnotationComment(reply, repliesByParent, nextSeen)),
+  }
+}
+
 /** Fetch annotation comments for one article from Twikoo. */
 export async function loadAnnotationGroups(
   path: string
@@ -543,29 +577,27 @@ export async function loadAnnotationGroups(
   if (typeof window === 'undefined' || window.__PRERENDER__) return []
   try {
     const comments = await getTwikooCommentsByPath(path)
-    const groups = new Map<string, AnnotationGroup>()
+    const repliesByParent = new Map<string, TwikooCommentRecord[]>()
+    const anchored: Array<{ anchor: TextAnchor; record: TwikooCommentRecord }> = []
     for (const comment of comments) {
-      const html = comment.comment ?? ''
-      const anchor = readAnchor(html)
-      if (!anchor) continue
+      // A reply can quote the 回到原文 link, but its own `pid` must win: only
+      // the comment that actually carries the anchor starts an annotation.
+      if (comment.pid) {
+        const siblings = repliesByParent.get(comment.pid) ?? []
+        siblings.push(comment)
+        repliesByParent.set(comment.pid, siblings)
+        continue
+      }
+      const anchor = readAnchor(comment.comment ?? '')
+      if (anchor) anchored.push({ anchor, record: comment })
+    }
+
+    const groups = new Map<string, AnnotationGroup>()
+    for (const { anchor, record } of anchored) {
       const group = groups.get(anchor.id) ?? { anchor, comments: [] }
-      const doc = new DOMParser().parseFromString(html, 'text/html')
-      const linkText =
-        doc.querySelector('a[data-annotation-link]')?.textContent ?? undefined
-      // Twikoo's COMMENT_GET returns rendered HTML only; derive the plain text
-      // the same way its own UI does when there is no markdown field.
-      const text = doc.body.textContent ?? ''
-      group.comments.push({
-        id: comment.id,
-        nick: comment.nick || '匿名',
-        avatar: comment.avatar,
-        mailMd5: comment.mailMd5,
-        text,
-        created: comment.created,
-        linkText,
-        html: sanitizeCommentBody(doc),
-        isOwner: comment.isOwner === true,
-      })
+      group.comments.push(
+        toAnnotationComment(record, repliesByParent, new Set())
+      )
       groups.set(anchor.id, group)
     }
     for (const anchor of loadLocalLines(path)) {

@@ -486,7 +486,12 @@
     "placeholder": "Want to say something?",
     "sending": "Sending…",
     "submit": "Send",
-    "backlink": "Back to text"
+    "backlink": "Back to text",
+    "comments": "Comments",
+    "replies": "{{count}} replies",
+    "replies_one": "{{count}} reply",
+    "replies_other": "{{count}} replies",
+    "collapseReplies": "Hide replies"
   },
   "footer": {
     "copyright": "© {{year}} Mark Xu. All rights reserved.",

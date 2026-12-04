@@ -486,7 +486,10 @@
     "placeholder": "想要说点什么？",
     "sending": "发送中…",
     "submit": "发送",
-    "backlink": "回到原文"
+    "backlink": "回到原文",
+    "comments": "划线评论",
+    "replies": "{{count}} 条回复",
+    "collapseReplies": "收起回复"
   },
   "footer": {
     "copyright": "© {{year}} Mark Xu. 保留所有权利。",
