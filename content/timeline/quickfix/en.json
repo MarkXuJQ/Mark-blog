@@ -1,5 +1,16 @@
 [
   {
+    "id": "qf-20261204",
+    "date": "2026-12-04",
+    "content": [
+      "Reading mode grew into three states — Rich / Simple / Clean. The desktop switcher became a draggable rubber tab that opens a floating card with live preview thumbnails for each layout, and its position is remembered. Clean mode strips the card chrome (backgrounds, borders, shadows) so only the content hierarchy remains, and swaps the right rail for archive / friends quick links plus a compact site-stat panel",
+      "Mobile now offers only Rich and Simple — Clean stays a desktop-only option. The bottom drawer trigger on blog list pages dodges the footer via the library-built IntersectionObserver wrapper with a spring animation, so it feels snappier while scrolling and keeps tracking even after the footer remounts",
+      "Annotation replies are now attached to their parent highlight via Twikoo's pid, folded behind an N-replies button, and show only their own words with no repeated quote of the parent comment; the bottom comment list keeps the quote on the main annotation only",
+      "Tightened highlight interactions: clicking a dashed mark opens the comment panel directly with no intermediate preview bubble, and scrolling tracks which highlights are on screen so the panel auto-dismisses only once every one of them leaves the viewport",
+      "Polished article tables: a quiet brand-tinted header band, hairline row dividers without vertical gridlines, a subtle anchor rule in the first column, and unified cell type size and line height"
+    ]
+  },
+  {
     "id": "qf-20261130",
     "date": "2026-11-30",
     "content": [
