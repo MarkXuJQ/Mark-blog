@@ -8,7 +8,7 @@ import {
 import { createPortal } from 'react-dom'
 import { FiEdit, FiMessageSquare } from 'react-icons/fi'
 import { useTranslation } from 'react-i18next'
-import { useAnnotations } from './AnnotationProvider'
+import { useAnnotations } from './AnnotationContext'
 import {
   anchorFromSelection,
   renderAnnotationMarks,
@@ -21,7 +21,13 @@ import {
 const VISIBLE_TOP = 0.24
 const VISIBLE_BOTTOM = 0.82
 
-type Bubble = { anchor: TextAnchor; x: number; y: number; above: boolean; arrow: number }
+type Bubble = {
+  anchor: TextAnchor
+  x: number
+  y: number
+  above: boolean
+  arrow: number
+}
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max)
@@ -77,7 +83,9 @@ export function ArticleAnnotationLayer({
     // The chip is a shortcut to posted comments, not to an empty draft.
     syncInlineChips(
       root,
-      groups.filter((group) => group.comments.length).map((group) => group.anchor)
+      groups
+        .filter((group) => group.comments.length)
+        .map((group) => group.anchor)
     )
   }, [contentRef, groups, refreshKey])
 
@@ -308,9 +316,11 @@ export function ArticleAnnotationLayer({
         closeComposer()
         return
       }
-      const id = (marker.getAttribute('data-annotation-ids') ??
-        marker.getAttribute('data-annotation-id') ?? '')
-        .split(',')[0]
+      const id = (
+        marker.getAttribute('data-annotation-ids') ??
+        marker.getAttribute('data-annotation-id') ??
+        ''
+      ).split(',')[0]
       if (!id) return
       const found = groupsRef.current.find((item) => item.anchor.id === id)
       if (!found) return
@@ -377,7 +387,6 @@ export function ArticleAnnotationLayer({
           </button>
         </div>
       ) : null}
-
     </>,
     document.body
   )

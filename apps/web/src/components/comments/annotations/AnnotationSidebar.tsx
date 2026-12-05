@@ -1,9 +1,20 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type AnimationEvent as ReactAnimationEvent, type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type AnimationEvent as ReactAnimationEvent,
+  type FormEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react'
 import { createPortal } from 'react-dom'
 import Avatar from 'boring-avatars'
 import { FiChevronRight, FiSmile, FiTrash2, FiX } from 'react-icons/fi'
 import { useTranslation } from 'react-i18next'
-import { useAnnotations } from './AnnotationProvider'
+import { useAnnotations } from './AnnotationContext'
 import {
   buildAnnotationPayload,
   loadLocalLines,
@@ -48,8 +59,9 @@ function emotionValue(
   if (!url || !/^https?:\/\//i.test(url)) return ''
   // Markdown links break on unescaped parentheses (our own anchors have the
   // same issue), so encode them while leaving the rest of the CDN URL intact.
-  const safeUrl = url.replace(/[()\s]/g, (char) =>
-    `%${char.charCodeAt(0).toString(16).toUpperCase()}`
+  const safeUrl = url.replace(
+    /[()\s]/g,
+    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`
   )
   return `![${item.text || fallbackLabel}](${safeUrl})`
 }
@@ -152,7 +164,7 @@ function AnnotationCommentItem({
   })
 
   return (
-    <div className={`annotation-viewer-comment${isReply ? ' is-reply' : ''}`}>
+    <div className={`annotation-viewer-comment${isReply ? 'is-reply' : ''}`}>
       <div className="annotation-viewer-head">
         <CommentAvatar
           avatar={comment.avatar}
@@ -174,10 +186,7 @@ function AnnotationCommentItem({
             onClick={() => {
               if (
                 window.confirm(
-                  t(
-                    'annotation.deleteCommentConfirm',
-                    '确认删除这条评论？'
-                  )
+                  t('annotation.deleteCommentConfirm', '确认删除这条评论？')
                 )
               ) {
                 void onDelete(comment.id)
@@ -209,7 +218,7 @@ function AnnotationCommentItem({
           </button>
           {repliesOpen ? (
             <div
-              className={`annotation-reply-list${depth > 0 ? ' is-nested' : ''}`}
+              className={`annotation-reply-list${depth > 0 ? 'is-nested' : ''}`}
             >
               {comment.replies.map((reply) => (
                 <AnnotationCommentItem
@@ -299,7 +308,10 @@ export function AnnotationSidebar({
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(EMOTION_HEIGHT_KEY)
-      if (saved) setEmotionHeight(clampEmotionHeight(Number(saved) || DEFAULT_EMOTION_HEIGHT))
+      if (saved)
+        setEmotionHeight(
+          clampEmotionHeight(Number(saved) || DEFAULT_EMOTION_HEIGHT)
+        )
     } catch {
       // Storage may be blocked; the default height still works.
     }
@@ -311,7 +323,7 @@ export function AnnotationSidebar({
       if (!alive || !loaded) return
       setPack(loaded)
       setActiveGroup((current) =>
-        current && loaded[current] ? current : Object.keys(loaded)[0] ?? ''
+        current && loaded[current] ? current : (Object.keys(loaded)[0] ?? '')
       )
     })
     return () => {
@@ -367,7 +379,10 @@ export function AnnotationSidebar({
     const rect = trigger.getBoundingClientRect()
     const width = Math.min(300, window.innerWidth - 24)
     const height = Math.min(emotionHeight, window.innerHeight - 24)
-    const left = Math.min(Math.max(12, rect.left), window.innerWidth - width - 12)
+    const left = Math.min(
+      Math.max(12, rect.left),
+      window.innerWidth - width - 12
+    )
     const roomBelow = window.innerHeight - rect.bottom - 8
     const roomAbove = rect.top - 8
     const placement =
@@ -529,7 +544,9 @@ export function AnnotationSidebar({
     const meta = getTwikooUserMeta()
     if (!meta.nick.trim()) {
       setHasIdentity(false)
-      setError(t('annotation.identityRequired', '请先在下方评论区填写昵称后再评论。'))
+      setError(
+        t('annotation.identityRequired', '请先在下方评论区填写昵称后再评论。')
+      )
       return
     }
 
@@ -559,10 +576,7 @@ export function AnnotationSidebar({
   const emotionPanelHeight =
     typeof window === 'undefined'
       ? emotionHeight
-      : Math.min(
-          emotionHeight,
-          window.innerHeight - (isMobile ? 96 : 24)
-        )
+      : Math.min(emotionHeight, window.innerHeight - (isMobile ? 96 : 24))
 
   const emotionPanelBody = (
     <>
@@ -649,8 +663,8 @@ export function AnnotationSidebar({
               <div
                 ref={emotionPanelRef}
                 className={`annotation-emotion-panel annotation-emotion-panel-modal${
-                  resizingEmotion ? ' is-resizing' : ''
-                }${closing ? ' is-closing' : ''}`}
+                  resizingEmotion ? 'is-resizing' : ''
+                }${closing ? 'is-closing' : ''}`}
                 role="dialog"
                 aria-modal="true"
                 style={{ height: emotionPanelHeight }}
@@ -664,8 +678,8 @@ export function AnnotationSidebar({
             <div
               ref={emotionPanelRef}
               className={`annotation-emotion-panel${
-                resizingEmotion ? ' is-resizing' : ''
-              }${closing ? ' is-closing' : ''}`}
+                resizingEmotion ? 'is-resizing' : ''
+              }${closing ? 'is-closing' : ''}`}
               data-placement={emotionPosition.placement}
               style={{
                 left: emotionPosition.left,
@@ -681,7 +695,7 @@ export function AnnotationSidebar({
 
   const panel = (
     <div
-      className={`annotation-sidebar${closing ? ' is-closing' : ''}`}
+      className={`annotation-sidebar${closing ? 'is-closing' : ''}`}
       onAnimationEnd={handleExitEnd}
     >
       <div className="annotation-sidebar-header">
@@ -728,7 +742,7 @@ export function AnnotationSidebar({
         <section
           ref={composeCardRef}
           className={`annotation-sidebar-card annotation-sidebar-card-compose${
-            composerExpanded ? ' is-open' : ''
+            composerExpanded ? 'is-open' : ''
           }`}
         >
           {composerExpanded ? (
@@ -756,7 +770,9 @@ export function AnnotationSidebar({
                   maxLength={500}
                 />
 
-                {error ? <p className="annotation-form-error">{error}</p> : null}
+                {error ? (
+                  <p className="annotation-form-error">{error}</p>
+                ) : null}
 
                 <div className="annotation-form-actions">
                   <div className="annotation-emotion" ref={pickerRef}>
@@ -764,7 +780,7 @@ export function AnnotationSidebar({
                       ref={triggerRef}
                       type="button"
                       className={`annotation-emotion-trigger${
-                        emojiOpen ? ' is-open' : ''
+                        emojiOpen ? 'is-open' : ''
                       }`}
                       aria-label={t('annotation.emotion', '插入表情')}
                       title={t('annotation.emotion', '插入表情')}
@@ -821,7 +837,7 @@ export function AnnotationSidebar({
           <button
             ref={triggerRef}
             type="button"
-            className={`annotation-emotion-trigger${emojiOpen ? ' is-open' : ''}`}
+            className={`annotation-emotion-trigger${emojiOpen ? 'is-open' : ''}`}
             aria-label={t('annotation.emotion', '插入表情')}
             title={t('annotation.emotion', '插入表情')}
             aria-expanded={emojiOpen}
@@ -850,7 +866,7 @@ export function AnnotationSidebar({
       ? createPortal(
           <div
             className={`annotation-modal-backdrop${
-              closing ? ' is-closing' : ''
+              closing ? 'is-closing' : ''
             }`}
             onPointerDown={(event) => {
               if (event.target === event.currentTarget) closeComposer()
@@ -859,8 +875,8 @@ export function AnnotationSidebar({
             <div
               ref={quickRef}
               className={`annotation-modal${
-                showQuick ? ' annotation-modal-quick' : ''
-              }${closing ? ' is-closing' : ''}`}
+                showQuick ? 'annotation-modal-quick' : ''
+              }${closing ? 'is-closing' : ''}`}
               role="dialog"
               onAnimationEnd={handleExitEnd}
               aria-modal="true"

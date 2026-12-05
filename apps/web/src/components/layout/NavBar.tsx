@@ -70,10 +70,14 @@ function NavDropdown({ title, items }: { title: string; items: NavItem[] }) {
 
       <DropdownContent className={styles.dropdown.menu}>
         {items.map((item) => (
-          <DropdownItem key={item.to} className="p-0" asChild>
+          <DropdownItem key={item.to} asChild>
             <NavLink
               to={item.to}
-              className={({ isActive }) => styles.dropdown.item(isActive)}
+              // NavLink 的 className 函数会被 Radix Slot 的 mergeProps join(" ")
+              // 字符串化成垃圾类名，必须在外面先算好 active 状态传字符串
+              className={styles.dropdown.item(
+                location.pathname.startsWith(item.to)
+              )}
             >
               <item.icon className={styles.dropdown.icon} aria-hidden="true" />
               <span className="truncate">{item.label}</span>

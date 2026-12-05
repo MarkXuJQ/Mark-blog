@@ -15,7 +15,7 @@ import { Copyright } from '@/components/blog/Copyright'
 import { PostNavigation } from '@/components/blog/PostNavigation'
 import { DeferredComments } from '@/components/comments/DeferredComments'
 import { ArticleAnnotationLayer } from '@/components/comments/annotations/ArticleAnnotationLayer'
-import { useAnnotations } from '@/components/comments/annotations/AnnotationProvider'
+import { useAnnotations } from '@/components/comments/annotations/AnnotationContext'
 import {
   applySearchHighlights,
   clearSearchHighlights,

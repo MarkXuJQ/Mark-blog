@@ -12,8 +12,7 @@ import fs from 'node:fs'
 import path from 'path'
 import { pathToFileURL } from 'node:url'
 
-const TABLE_WIDTHS_PATTERN =
-  /^<!--\s*table-widths\s*:\s*([\s\S]*?)\s*-->$/i
+const TABLE_WIDTHS_PATTERN = /^<!--\s*table-widths\s*:\s*([\s\S]*?)\s*-->$/i
 
 function splitTableWidths(input: string): string[] {
   const widths: string[] = []
@@ -43,65 +42,76 @@ function splitTableWidths(input: string): string[] {
 }
 
 function markdownItArticleTables(md: MarkdownIt) {
-  md.core.ruler.after('inline', 'article_table_metadata', (state: StateCore) => {
-    let pendingWidths: string[] | null = null
+  md.core.ruler.after(
+    'inline',
+    'article_table_metadata',
+    (state: StateCore) => {
+      let pendingWidths: string[] | null = null
 
-    state.tokens.forEach((token, index) => {
-      if (token.type === 'html_block') {
-        const match = token.content.trim().match(TABLE_WIDTHS_PATTERN)
+      state.tokens.forEach((token, index) => {
+        if (token.type === 'html_block') {
+          const match = token.content.trim().match(TABLE_WIDTHS_PATTERN)
 
-        if (match) {
-          pendingWidths = splitTableWidths(match[1])
-          token.content = ''
-          token.hidden = true
+          if (match) {
+            pendingWidths = splitTableWidths(match[1])
+            token.content = ''
+            token.hidden = true
+            return
+          }
+
+          pendingWidths = null
           return
         }
 
-        pendingWidths = null
-        return
-      }
+        if (token.type === 'table_open') {
+          token.attrJoin('class', 'md-table')
 
-      if (token.type === 'table_open') {
-        token.attrJoin('class', 'md-table')
-
-        // Column count drives the narrow-screen minimum width, so wide tables
-        // pan sideways instead of crushing every cell into the viewport.
-        let columns = 0
-        for (let cursor = index + 1; cursor < state.tokens.length; cursor += 1) {
-          const next = state.tokens[cursor]
-          if (next.type === 'table_close' || next.type === 'thead_close') break
-          if (next.type === 'th_open') columns += 1
-        }
-
-        const styles: string[] = []
-        if (pendingWidths?.length) {
-          token.meta = {
-            ...(token.meta ?? {}),
-            columnWidths: pendingWidths,
+          // Column count drives the narrow-screen minimum width, so wide tables
+          // pan sideways instead of crushing every cell into the viewport.
+          let columns = 0
+          for (
+            let cursor = index + 1;
+            cursor < state.tokens.length;
+            cursor += 1
+          ) {
+            const next = state.tokens[cursor]
+            if (next.type === 'table_close' || next.type === 'thead_close')
+              break
+            if (next.type === 'th_open') columns += 1
           }
-          // Author-set widths already describe the intended proportions, so
-          // these opt out of the narrow-screen column floor.
-          token.attrJoin('class', 'md-table-fixed')
-          styles.push('--md-table-layout: fixed')
-        }
-        if (columns > 0) {
-          styles.push(`--md-table-columns: ${columns}`)
-        }
-        if (styles.length > 0) {
-          token.attrSet('style', `${styles.join('; ')};`)
-        }
 
-        pendingWidths = null
-      }
-    })
-  })
+          const styles: string[] = []
+          if (pendingWidths?.length) {
+            token.meta = {
+              ...(token.meta ?? {}),
+              columnWidths: pendingWidths,
+            }
+            // Author-set widths already describe the intended proportions, so
+            // these opt out of the narrow-screen column floor.
+            token.attrJoin('class', 'md-table-fixed')
+            styles.push('--md-table-layout: fixed')
+          }
+          if (columns > 0) {
+            styles.push(`--md-table-columns: ${columns}`)
+          }
+          if (styles.length > 0) {
+            token.attrSet('style', `${styles.join('; ')};`)
+          }
+
+          pendingWidths = null
+        }
+      })
+    }
+  )
 
   const defaultTableOpen =
     md.renderer.rules.table_open ??
-    ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options))
+    ((tokens, idx, options, _env, self) =>
+      self.renderToken(tokens, idx, options))
   const defaultTableClose =
     md.renderer.rules.table_close ??
-    ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options))
+    ((tokens, idx, options, _env, self) =>
+      self.renderToken(tokens, idx, options))
 
   md.renderer.rules.table_open = ((tokens, idx, options, env, self) => {
     const widths = tokens[idx].meta?.columnWidths as string[] | undefined
@@ -137,7 +147,11 @@ function markdownItTaskLists(md: MarkdownIt) {
       if (!match) return
 
       let listItemIndex = index - 1
-      while (listItemIndex >= 0 && state.tokens[listItemIndex].type !== 'list_item_open') listItemIndex -= 1
+      while (
+        listItemIndex >= 0 &&
+        state.tokens[listItemIndex].type !== 'list_item_open'
+      )
+        listItemIndex -= 1
       if (listItemIndex < 0) return
 
       const checked = match[1].toLowerCase() === 'x'
@@ -146,10 +160,17 @@ function markdownItTaskLists(md: MarkdownIt) {
       listItem.attrSet('data-checked', checked ? 'true' : 'false')
 
       let listIndex = listItemIndex - 1
-      while (listIndex >= 0 && state.tokens[listIndex].type !== 'bullet_list_open' && state.tokens[listIndex].type !== 'ordered_list_open') listIndex -= 1
+      while (
+        listIndex >= 0 &&
+        state.tokens[listIndex].type !== 'bullet_list_open' &&
+        state.tokens[listIndex].type !== 'ordered_list_open'
+      )
+        listIndex -= 1
       if (listIndex >= 0) {
-        const listClasses = state.tokens[listIndex].attrGet('class')?.split(/\s+/) ?? []
-        if (!listClasses.includes('md-task-list')) state.tokens[listIndex].attrJoin('class', 'md-task-list')
+        const listClasses =
+          state.tokens[listIndex].attrGet('class')?.split(/\s+/) ?? []
+        if (!listClasses.includes('md-task-list'))
+          state.tokens[listIndex].attrJoin('class', 'md-task-list')
       }
 
       first.content = first.content.slice(match[0].length)
@@ -244,11 +265,7 @@ function prerenderedRoutePreviewPlugin(): Plugin {
           return next()
         }
 
-        const routeIndex = path.resolve(
-          distDirectory,
-          routePath,
-          'index.html'
-        )
+        const routeIndex = path.resolve(distDirectory, routePath, 'index.html')
         if (
           !routeIndex.startsWith(`${distDirectory}${path.sep}`) ||
           !fs.existsSync(routeIndex)
@@ -263,8 +280,7 @@ function prerenderedRoutePreviewPlugin(): Plugin {
   }
 }
 
-const DRAFT_POST_PATH_PATTERN =
-  /\/posts\/[^/]+\/(chinese|english)\/[^/]+\.md$/
+const DRAFT_POST_PATH_PATTERN = /\/posts\/[^/]+\/(chinese|english)\/[^/]+\.md$/
 
 function isDraftFrontmatter(source: string): boolean {
   // Only look at the leading frontmatter block (ends at the first '---').
@@ -358,8 +374,10 @@ export default defineConfig({
         manualChunks(id) {
           if (id.includes('/node_modules/react/')) return 'vendor-react'
           if (id.includes('/node_modules/react-dom/')) return 'vendor-react'
-          if (id.includes('/node_modules/react-router-dom/')) return 'vendor-react'
-          if (id.includes('/node_modules/react-helmet-async/')) return 'vendor-react'
+          if (id.includes('/node_modules/react-router-dom/'))
+            return 'vendor-react'
+          if (id.includes('/node_modules/react-helmet-async/'))
+            return 'vendor-react'
 
           if (id.includes('/node_modules/i18next/')) return 'vendor-i18n'
           if (id.includes('/node_modules/react-i18next/')) return 'vendor-i18n'
@@ -367,7 +385,6 @@ export default defineConfig({
             return 'vendor-i18n'
           }
 
-          if (id.includes('/node_modules/gsap/')) return 'vendor-gsap'
           if (id.includes('/node_modules/yet-another-react-lightbox/')) {
             return 'vendor-lightbox'
           }

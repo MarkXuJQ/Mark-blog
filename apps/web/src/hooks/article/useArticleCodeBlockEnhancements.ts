@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from 'react'
+import { escapeHtml } from '@/lib/escapeHtml'
 import Prism from 'prismjs'
 import 'prismjs/components/prism-bash'
 import 'prismjs/components/prism-c'
@@ -50,13 +51,6 @@ const LANGUAGE_ALIASES: Record<string, string> = {
   xml: 'markup',
   yml: 'yaml',
   zsh: 'bash',
-}
-
-function escapeHtml(value: string) {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
 }
 
 function extractLanguage(code: HTMLElement) {
