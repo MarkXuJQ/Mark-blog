@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
-import { fetchTmdbEnrichment } from '@/lib/movies/tmdb'
-import type { CsvMovieItem, TmdbEnrichedMovie } from '@/lib/movies/movieTypes'
+import { fetchTmdbEnrichment } from '@/features/movies/lib/tmdb'
+import type {
+  CsvMovieItem,
+  TmdbEnrichedMovie,
+} from '@/features/movies/lib/movieTypes'
 
 type TmdbMap = Record<string, TmdbEnrichedMovie | null>
 

@@ -1,15 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AnimatePresence, motion } from 'framer-motion'
-import { MovieGuestbook } from '@/components/movies/MovieGuestbook'
-import { MovieResults } from '@/components/movies/MovieResults'
-import { MovieStatsPanel } from '@/components/movies/MovieStatsPanel'
-import { MoviesToolbar } from '@/components/movies/MoviesToolbar'
-import { WatchActivityCalendar } from '@/components/movies/WatchActivityCalendar'
+import { MovieResults } from '@/features/movies/components/MovieResults'
+import { MovieInsightsPanel } from '@/features/movies/components/MovieInsightsPanel'
+import { MovieStatsPanel } from '@/features/movies/components/MovieStatsPanel'
+import { MoviesToolbar } from '@/features/movies/components/MoviesToolbar'
+import { WatchActivityCalendar } from '@/features/movies/components/WatchActivityCalendar'
 import { Seo } from '@/app/seo/Seo'
-import { RevealText } from '@/components/movies/reveal-text'
-import { useMovieCatalog } from '@/hooks/movies/useMovieCatalog'
-import { useTmdbEnrichment } from '@/hooks/movies/useTmdbEnrichment'
+import { RevealText } from '@/features/movies/components/reveal-text'
+import { useMovieCatalog } from '@/features/movies/hooks/useMovieCatalog'
+import { useTmdbEnrichment } from '@/features/movies/hooks/useTmdbEnrichment'
 import {
   CINEMA_BACKGROUND_INTERVAL_MS,
   CINEMA_REVEAL_TEXT,
@@ -17,8 +17,9 @@ import {
   getCinemaStillObjectPosition,
   DOUBAN_PROFILE_URL,
   TMDB_PROFILE_URL,
-} from '@/lib/movies/movieConstants'
-import { shuffleItems } from '@/lib/movies/movieUtils'
+} from '@/features/movies/lib/movieConstants'
+import { buildMovieMetadataStats } from '@/features/movies/lib/movieMetadataStats'
+import { shuffleItems } from '@/features/movies/lib/movieUtils'
 
 export function Movies() {
   const { t, i18n } = useTranslation()
@@ -33,6 +34,10 @@ export function Movies() {
   const catalog = useMovieCatalog()
   const locale = i18n.language?.startsWith('zh') ? 'zh-CN' : 'en-US'
   const tmdbMap = useTmdbEnrichment(catalog.pageMovies, locale)
+  const metadataStats = useMemo(
+    () => buildMovieMetadataStats(catalog.movieItems),
+    [catalog.movieItems]
+  )
   const title = t('nav.movies')
   const description = t('movies.description')
   const cinemaBackgroundImage =
@@ -125,7 +130,7 @@ export function Movies() {
               selectedRating={catalog.selectedRating}
               onSelectRating={catalog.setSelectedRating}
             />
-            <MovieGuestbook locale={locale} />
+            <MovieInsightsPanel stats={metadataStats} />
           </aside>
         </div>
       </div>

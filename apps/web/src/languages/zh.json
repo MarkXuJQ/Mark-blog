@@ -232,7 +232,16 @@
     "description": "下面是我看过的电影，并简单做了个数据分析和统计，欢迎参观！",
     "stats": {
       "watchedCount": "观影总数",
-      "ratingBreakdown": "打分分布"
+      "ratingBreakdown": "评分分布",
+      "decades": "上映年代",
+      "genres": "常看类型",
+      "countries": "国家 / 地区",
+      "directors": "常看导演",
+      "coverage": "{{enriched}} / {{total}} 部已补充元信息",
+      "medianYear": "中位年份 {{year}}",
+      "averageLabel": "均分",
+      "openDetail": "查看数据洞察",
+      "actors": "常看演员"
     },
     "shelf": {
       "title": "观影书架",
@@ -282,7 +291,9 @@
     },
     "noResults": "没有符合当前筛选条件的电影。",
     "rating": {
-      "value": "{{rating}} 星"
+      "value": "{{rating}} 星",
+      "value_one": "{{rating}} 星",
+      "value_other": "{{rating}} 星"
     },
     "watchDate": "观看日期",
     "releaseDate": "上映日期",
@@ -291,6 +302,31 @@
       "backToMovies": "返回影视页",
       "notFoundTitle": "未找到影评",
       "hasReviewBadge": "有影评"
+    },
+    "statsPage": {
+      "eyebrow": "Cinephile Report",
+      "title": "观影数据洞察",
+      "description": "把这几年的观影记录拆开看看：看了什么年代、哪些类型、来自哪里，以及反复出现的导演和演员。",
+      "back": "返回影视页",
+      "metrics": {
+        "watched": "观影总数",
+        "average": "平均评分",
+        "fiveStar": "五星占比",
+        "runtime": "平均片长",
+        "minutes": "分钟"
+      },
+      "peopleHint": "按观看数量排序，评分为这些作品的平均得分。",
+      "span": "横跨 {{years}} 年",
+      "noMetadata": "元信息同步后显示。",
+      "noActors": "演员数据需要重新同步元信息后显示。",
+      "coverage": "基于 {{enriched}} / {{total}} 部已补充元信息的影片",
+      "reviewTitle": "DeepSeek 说",
+      "reviewSignature": "由 DeepSeek 根据这 882 部片子的数据生成",
+      "reviewSignatureLlm": "由 DeepSeek 根据这 882 部片子的数据生成"
+    },
+    "insights": {
+      "title": "观影洞察",
+      "peak": "{{decade}} 年代最多 · {{count}} 部"
     }
   },
   "games": {

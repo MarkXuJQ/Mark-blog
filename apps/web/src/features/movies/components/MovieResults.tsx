@@ -1,7 +1,10 @@
 import { Clapperboard } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Pagination } from '@/components/ui/Pagination'
-import type { CsvMovieItem, TmdbEnrichedMovie } from '@/lib/movies/movieTypes'
+import type {
+  CsvMovieItem,
+  TmdbEnrichedMovie,
+} from '@/features/movies/lib/movieTypes'
 import { MovieShelf } from './MovieShelf'
 
 interface MovieResultsProps {

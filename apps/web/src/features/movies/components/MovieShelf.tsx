@@ -18,11 +18,11 @@ import { Star, X } from 'lucide-react'
 import { RiDoubanLine } from 'react-icons/ri'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { cn } from '@/lib/classNames'
-import { formatMovieDate } from '@/lib/movies/movieUtils'
+import { formatMovieDate } from '@/features/movies/lib/movieUtils'
 import type {
   CsvMovieItem,
   TmdbEnrichedMovie,
-} from '@/lib/movies/movieTypes'
+} from '@/features/movies/lib/movieTypes'
 import '@/assets/styles/movie-shelf.css'
 
 type Point = { x: number; y: number }
@@ -33,6 +33,32 @@ type ShelfGroup = { id: string; label: string; movies: CsvMovieItem[] }
 const UNDATED_GROUP = 'undated'
 
 /** Damped spring, sampled into a CSS linear() easing. From the reference shelf. */
+
+/**
+ * Build a resolution-aware `srcSet` for a TMDB poster URL.
+ *
+ * Spines are 108-180 CSS px wide depending on the viewport, so a 2x display
+ * needs ~200-360 device pixels. Serving only w92 (92px) made every cover look
+ * soft; offering w185 and w342 lets the browser pick what it actually needs.
+ * The descriptor is the real TMDB width so the choice is correct.
+ */
+const POSTER_SIZES = [
+  { seg: 'w185', width: 185 },
+  { seg: 'w342', width: 342 },
+]
+
+function posterSrcSet(url: string | undefined | null) {
+  if (!url) return undefined
+  return POSTER_SIZES.map(
+    ({ seg, width }) => `${url.replace('/w342/', `/${seg}/`)} ${width}w`
+  ).join(', ')
+}
+
+/** Default (1x) source for a spine, from the sync's stored cover. */
+function shelfPoster(movie: CsvMovieItem) {
+  return movie.metadata?.cover || undefined
+}
+
 function spring(damping: number, duration: number) {
   const a = 1 - damping
   const omega = (2 * Math.PI * 1000) / duration
@@ -67,7 +93,8 @@ const ROOT_VARS = {
 } as CSSProperties
 
 const easingOf = ({ easing }: { easing: string }) =>
-  typeof CSS !== 'undefined' && CSS.supports('transition-timing-function', easing)
+  typeof CSS !== 'undefined' &&
+  CSS.supports('transition-timing-function', easing)
     ? easing
     : 'cubic-bezier(0.2, 0.8, 0.2, 1)'
 
@@ -104,7 +131,12 @@ interface MovieShelfProps {
   flat?: boolean
 }
 
-export function MovieShelf({ movies, tmdbMap, locale, flat = false }: MovieShelfProps) {
+export function MovieShelf({
+  movies,
+  tmdbMap,
+  locale,
+  flat = false,
+}: MovieShelfProps) {
   const { t } = useTranslation()
   const reduced = usePrefersReducedMotion()
   const baseId = useId().replace(/[^\w-]/g, '')
@@ -207,7 +239,9 @@ export function MovieShelf({ movies, tmdbMap, locale, flat = false }: MovieShelf
   const seen = useCallback((element: Element | null) => {
     if (
       !element ||
-      !element.getAnimations().some((animation) => animation.playState === 'running')
+      !element
+        .getAnimations()
+        .some((animation) => animation.playState === 'running')
     ) {
       return null
     }
@@ -288,14 +322,17 @@ export function MovieShelf({ movies, tmdbMap, locale, flat = false }: MovieShelf
         window.clearTimeout(settleTimers.current.get(before))
         settleTimers.current.set(
           before,
-          window.setTimeout(() => {
-            settleTimers.current.delete(before)
-            setSettling((current) => {
-              const next = new Set(current)
-              next.delete(before)
-              return next
-            })
-          }, reduced ? 0 : BACK.duration + 80)
+          window.setTimeout(
+            () => {
+              settleTimers.current.delete(before)
+              setSettling((current) => {
+                const next = new Set(current)
+                next.delete(before)
+                return next
+              })
+            },
+            reduced ? 0 : BACK.duration + 80
+          )
         )
       }
     },
@@ -359,7 +396,11 @@ export function MovieShelf({ movies, tmdbMap, locale, flat = false }: MovieShelf
     (event: PointerEvent<HTMLSpanElement>) => {
       event.preventDefault()
       event.currentTarget.setPointerCapture(event.pointerId)
-      const angle = pointerAngle(event.currentTarget, event.clientX, event.clientY)
+      const angle = pointerAngle(
+        event.currentTarget,
+        event.clientX,
+        event.clientY
+      )
       discDragRef.current = {
         id: event.pointerId,
         angle,
@@ -375,7 +416,11 @@ export function MovieShelf({ movies, tmdbMap, locale, flat = false }: MovieShelf
     (event: PointerEvent<HTMLSpanElement>) => {
       const drag = discDragRef.current
       if (!drag || drag.id !== event.pointerId) return
-      const angle = pointerAngle(event.currentTarget, event.clientX, event.clientY)
+      const angle = pointerAngle(
+        event.currentTarget,
+        event.clientX,
+        event.clientY
+      )
       drag.total += shortestAngle(drag.angle, angle)
       drag.angle = angle
       if (!drag.started && Math.abs(drag.total) < (3 * Math.PI) / 180) return
@@ -461,7 +506,12 @@ export function MovieShelf({ movies, tmdbMap, locale, flat = false }: MovieShelf
           { opacity: 1, offset: 0.86 },
           { opacity: 0, offset: 1 },
         ],
-        { duration: FLIGHT.duration, delay: 100, easing: 'ease-in', fill: 'forwards' }
+        {
+          duration: FLIGHT.duration,
+          delay: 100,
+          easing: 'ease-in',
+          fill: 'forwards',
+        }
       ),
       to
         ? play(
@@ -489,7 +539,11 @@ export function MovieShelf({ movies, tmdbMap, locale, flat = false }: MovieShelf
           { transform: interruptedLeafRef.current ?? 'rotateY(-155deg)' },
           { transform: 'rotateY(0deg)' },
         ],
-        { duration: 300, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }
+        {
+          duration: 300,
+          easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+          fill: 'forwards',
+        }
       ),
     ]
     allDone(animations).then((done) => {
@@ -535,8 +589,8 @@ export function MovieShelf({ movies, tmdbMap, locale, flat = false }: MovieShelf
     else if (event.key === 'Home') next = 0
     else if (event.key === 'End') next = allMovies.length - 1
     else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      const boxes = allMovies.map(
-        (movie) => buttons.current.get(movie.id)?.getBoundingClientRect()
+      const boxes = allMovies.map((movie) =>
+        buttons.current.get(movie.id)?.getBoundingClientRect()
       )
       const here = boxes[index]
       if (!here) return
@@ -548,7 +602,8 @@ export function MovieShelf({ movies, tmdbMap, locale, flat = false }: MovieShelf
         const gap = down ? box.top - here.bottom : here.top - box.bottom
         if (gap < 0) return
         const score =
-          gap * 4 + Math.abs(box.left + box.width / 2 - (here.left + here.width / 2))
+          gap * 4 +
+          Math.abs(box.left + box.width / 2 - (here.left + here.width / 2))
         if (score < bestScore) {
           bestScore = score
           best = i
@@ -574,16 +629,17 @@ export function MovieShelf({ movies, tmdbMap, locale, flat = false }: MovieShelf
       closeButtonRef.current,
       reviewLinkRef.current,
       entryLinkRef.current,
-    ].filter(
-      (element): element is HTMLButtonElement | HTMLAnchorElement =>
-        Boolean(element)
+    ].filter((element): element is HTMLButtonElement | HTMLAnchorElement =>
+      Boolean(element)
     )
     if (!stops.length) return
     const at = stops.indexOf(
       document.activeElement as HTMLButtonElement | HTMLAnchorElement
     )
     event.preventDefault()
-    stops[(at + (event.shiftKey ? -1 : 1) + stops.length) % stops.length]?.focus()
+    stops[
+      (at + (event.shiftKey ? -1 : 1) + stops.length) % stops.length
+    ]?.focus()
   }
 
   const openedMovie = opened
@@ -621,7 +677,12 @@ export function MovieShelf({ movies, tmdbMap, locale, flat = false }: MovieShelf
               const awake = hovered === movie.id || settling.has(movie.id)
               const solid = !flat && awake
               const tmdb = tmdbMap[movie.id] ?? null
-              const poster = tmdb?.posterUrl
+              // Live TMDB lookup first (freshest), then the poster URL the
+              // sync committed into movie-metadata.json. The second source
+              // needs no network request, so a film whose live lookup has not
+              // run yet still shows real cover art instead of a text spine.
+              // Live lookup first (freshest), then the URL the sync committed.
+              const poster = tmdb?.posterUrl ?? shelfPoster(movie)
               return (
                 <li
                   key={movie.id}
@@ -640,7 +701,9 @@ export function MovieShelf({ movies, tmdbMap, locale, flat = false }: MovieShelf
                     data-open={opened?.id === movie.id || undefined}
                     tabIndex={tabStop === movie.id ? 0 : -1}
                     onClick={() => open(movie, true)}
-                    onPointerEnter={(event: PointerEvent<HTMLButtonElement>) => {
+                    onPointerEnter={(
+                      event: PointerEvent<HTMLButtonElement>
+                    ) => {
                       if (event.pointerType === 'touch') return
                       hover(movie.id)
                       lean(movie.id, shareOf(event))
@@ -649,7 +712,9 @@ export function MovieShelf({ movies, tmdbMap, locale, flat = false }: MovieShelf
                       if (event.pointerType === 'touch' || !mounted) return
                       lean(movie.id, shareOf(event))
                     }}
-                    onPointerLeave={(event: PointerEvent<HTMLButtonElement>) => {
+                    onPointerLeave={(
+                      event: PointerEvent<HTMLButtonElement>
+                    ) => {
                       if (event.pointerType === 'touch') return
                       hover(null)
                     }}
@@ -672,6 +737,8 @@ export function MovieShelf({ movies, tmdbMap, locale, flat = false }: MovieShelf
                         {poster ? (
                           <img
                             src={poster}
+                            srcSet={posterSrcSet(poster)}
+                            sizes="(min-width: 1024px) 160px, 120px"
                             alt=""
                             loading="lazy"
                             decoding="async"
@@ -759,7 +826,11 @@ export function MovieShelf({ movies, tmdbMap, locale, flat = false }: MovieShelf
                       onKeyDown={onPanelKey}
                     >
                       <div ref={flyerRef} className="movie-shelf__spread">
-                        <div ref={leafRef} className="movie-shelf__leaf" aria-hidden="true">
+                        <div
+                          ref={leafRef}
+                          className="movie-shelf__leaf"
+                          aria-hidden="true"
+                        >
                           <div className="movie-shelf__leaf-face movie-shelf__leaf-front">
                             {openedTmdb?.posterUrl ? (
                               <img
@@ -820,7 +891,7 @@ export function MovieShelf({ movies, tmdbMap, locale, flat = false }: MovieShelf
                               type="button"
                               aria-label={t('movies.shelf.close')}
                               onClick={() => close(true)}
-                              className="ml-auto inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-400)] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white sm:h-9 sm:w-9"
+                              className="ml-auto inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-400)] sm:h-9 sm:w-9 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
                             >
                               <X size={18} />
                             </button>
@@ -828,7 +899,7 @@ export function MovieShelf({ movies, tmdbMap, locale, flat = false }: MovieShelf
 
                           <h2
                             id={`${baseId}-panel-title`}
-                            className="text-sm leading-snug font-semibold break-words text-slate-900 dark:text-slate-50 sm:text-2xl sm:leading-tight"
+                            className="text-sm leading-snug font-semibold break-words text-slate-900 sm:text-2xl sm:leading-tight dark:text-slate-50"
                           >
                             {openedMovie.title}
                           </h2>
@@ -844,7 +915,9 @@ export function MovieShelf({ movies, tmdbMap, locale, flat = false }: MovieShelf
                               aria-label={
                                 openedMovie.rating === null
                                   ? starText(null)
-                                  : t('movies.rating.value', { rating: openedMovie.rating })
+                                  : t('movies.rating.value', {
+                                      rating: openedMovie.rating,
+                                    })
                               }
                               className="inline-flex items-center gap-1 text-amber-500 sm:gap-1.5"
                             >
@@ -863,33 +936,46 @@ export function MovieShelf({ movies, tmdbMap, locale, flat = false }: MovieShelf
                               <span className="hidden text-slate-500 sm:inline dark:text-slate-400">
                                 {openedMovie.rating === null
                                   ? '--'
-                                  : t('movies.rating.value', { rating: openedMovie.rating })}
+                                  : t('movies.rating.value', {
+                                      rating: openedMovie.rating,
+                                    })}
                               </span>
                             </span>
                             <span>
                               <span className="hidden sm:inline">
                                 {t('movies.watchDate')}:{' '}
                               </span>
-                              {formatMovieDate(openedMovie.watchDate, locale) || '--'}
+                              {formatMovieDate(openedMovie.watchDate, locale) ||
+                                '--'}
                             </span>
                             {openedTmdb?.releaseDate &&
-                            openedTmdb.releaseDate.slice(0, 10) !== openedMovie.watchDate ? (
+                            openedTmdb.releaseDate.slice(0, 10) !==
+                              openedMovie.watchDate ? (
                               <span className="hidden sm:inline">
                                 {t('movies.releaseDate')}:{' '}
-                                {formatMovieDate(openedTmdb.releaseDate, locale)}
+                                {formatMovieDate(
+                                  openedTmdb.releaseDate,
+                                  locale
+                                )}
                               </span>
                             ) : null}
                             {openedMovie.platform &&
-                            !/^(douban|豆瓣)$/i.test(openedMovie.platform.trim()) ? (
+                            !/^(douban|豆瓣)$/i.test(
+                              openedMovie.platform.trim()
+                            ) ? (
                               <span className="hidden sm:inline">
                                 {openedMovie.platform}
                               </span>
                             ) : null}
                           </div>
 
-                          {(openedMovie.reviewSummary || openedMovie.note).trim() ? (
+                          {(
+                            openedMovie.reviewSummary || openedMovie.note
+                          ).trim() ? (
                             <p className="movie-shelf__panel-note hidden border-l-2 border-[var(--brand-400)]/50 pl-3 text-sm leading-7 text-slate-600 sm:block dark:text-slate-300">
-                              {(openedMovie.reviewSummary || openedMovie.note).trim()}
+                              {(
+                                openedMovie.reviewSummary || openedMovie.note
+                              ).trim()}
                             </p>
                           ) : null}
 
@@ -899,7 +985,7 @@ export function MovieShelf({ movies, tmdbMap, locale, flat = false }: MovieShelf
                                 <Link
                                   ref={reviewLinkRef}
                                   to={`/movies/reviews/${encodeURIComponent(openedMovie.reviewSlug)}`}
-                                  className="inline-flex h-8 items-center justify-center rounded-full bg-slate-900 px-3 text-xs font-medium text-white transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-400)] dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white sm:h-10 sm:px-4 sm:text-sm"
+                                  className="inline-flex h-8 items-center justify-center rounded-full bg-slate-900 px-3 text-xs font-medium text-white transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-400)] sm:h-10 sm:px-4 sm:text-sm dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
                                   onClick={() => close(false)}
                                 >
                                   {t('movies.shelf.openReview')}
@@ -911,7 +997,7 @@ export function MovieShelf({ movies, tmdbMap, locale, flat = false }: MovieShelf
                                   href={openedMovie.link}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex h-8 items-center justify-center gap-1 rounded-full border border-slate-200 px-3 text-xs text-slate-600 transition hover:border-[var(--brand-400)] hover:text-[var(--brand-600)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-400)] dark:border-[#363b43] dark:text-slate-300 dark:hover:text-white sm:h-10 sm:gap-1.5 sm:px-4 sm:text-sm"
+                                  className="inline-flex h-8 items-center justify-center gap-1 rounded-full border border-slate-200 px-3 text-xs text-slate-600 transition hover:border-[var(--brand-400)] hover:text-[var(--brand-600)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-400)] sm:h-10 sm:gap-1.5 sm:px-4 sm:text-sm dark:border-[#363b43] dark:text-slate-300 dark:hover:text-white"
                                 >
                                   <RiDoubanLine size={15} />
                                   {t('movies.shelf.openEntry')}

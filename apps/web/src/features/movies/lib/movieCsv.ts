@@ -1,56 +1,14 @@
+import Papa from 'papaparse'
 import {
   getMovieReviewBySlug,
   getMovieReviewBySubjectId,
 } from '@/lib/content/movieReviews'
 import { DEFAULT_PLATFORM } from './movieConstants'
-import type { CsvMovieItem, MovieOverride } from './movieTypes'
+import type { CsvMovieItem, MovieMetadata, MovieOverride } from './movieTypes'
 import { toTimestamp } from './movieUtils'
 
 function normalizeCsvHeader(header: string) {
   return header.replace(/^\uFEFF/, '').trim()
-}
-
-function parseCsvRows(raw: string): string[][] {
-  const rows: string[][] = []
-  let row: string[] = []
-  let field = ''
-  let inQuotes = false
-
-  for (let index = 0; index < raw.length; index += 1) {
-    const char = raw[index]
-    const next = raw[index + 1]
-
-    if (char === '"') {
-      if (inQuotes && next === '"') {
-        field += '"'
-        index += 1
-      } else {
-        inQuotes = !inQuotes
-      }
-      continue
-    }
-
-    if (char === ',' && !inQuotes) {
-      row.push(field)
-      field = ''
-      continue
-    }
-
-    if ((char === '\n' || char === '\r') && !inQuotes) {
-      if (char === '\r' && next === '\n') index += 1
-      row.push(field)
-      field = ''
-      if (row.some((value) => value.trim() !== '')) rows.push(row)
-      row = []
-      continue
-    }
-
-    field += char
-  }
-
-  row.push(field)
-  if (row.some((value) => value.trim() !== '')) rows.push(row)
-  return rows
 }
 
 function splitMovieTitle(rawTitle: string) {
@@ -91,9 +49,13 @@ function parseTmdbId(input: number | string | undefined) {
 
 export function buildCsvMovies(
   rawCsv: string,
-  overrides: Record<string, MovieOverride>
+  overrides: Record<string, MovieOverride>,
+  metadata: Record<string, MovieMetadata> = {}
 ): CsvMovieItem[] {
-  const rows = parseCsvRows(rawCsv.replace(/^\uFEFF/, ''))
+  const rows = Papa.parse<string[]>(rawCsv, {
+    delimiter: ',',
+    skipEmptyLines: 'greedy',
+  }).data
   if (rows.length === 0) return []
 
   const headers = rows[0].map(normalizeCsvHeader)
@@ -151,6 +113,7 @@ export function buildCsvMovies(
             linkedReview?.summary ||
             ''
           ).trim(),
+          metadata: subjectId ? (metadata[subjectId] ?? null) : null,
         } satisfies CsvMovieItem,
       ]
     })

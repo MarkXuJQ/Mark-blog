@@ -104,6 +104,7 @@ function getRoutes() {
     '/life',
     '/links',
     '/movies',
+    '/movies/stats',
     '/games',
     '/projects',
   ]

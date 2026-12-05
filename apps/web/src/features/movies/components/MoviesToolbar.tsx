@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/LibrarySearch'
 import { SelectMenu } from '@/components/ui/SelectMenu'
 import { cn } from '@/lib/classNames'
-import type { MovieFilter } from '@/lib/movies/movieTypes'
+import type { MovieFilter } from '@/features/movies/lib/movieTypes'
 
 interface MoviesToolbarProps {
   keyword: string
