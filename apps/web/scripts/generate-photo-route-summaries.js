@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import process from 'node:process'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -28,21 +29,25 @@ function readRouteSummary(fileName) {
     throw new Error(`Invalid photo route summary data: ${filePath}`)
   }
 
-  return [key, {
-    title: route.title.trim(),
-    stats: {
-      distanceKilometres: route.stats.distanceKilometres,
-      pointCount: route.path.length,
-      stopCount: route.stops.length,
-      startAt: route.stats.startAt,
-      endAt: route.stats.endAt,
+  return [
+    key,
+    {
+      title: route.title.trim(),
+      stats: {
+        distanceKilometres: route.stats.distanceKilometres,
+        pointCount: route.path.length,
+        stopCount: route.stops.length,
+        startAt: route.stats.startAt,
+        endAt: route.stats.endAt,
+      },
     },
-  }]
+  ]
 }
 
 function main() {
   const summaries = Object.fromEntries(
-    fs.readdirSync(ROUTES_DIR)
+    fs
+      .readdirSync(ROUTES_DIR)
       .filter((fileName) => fileName.endsWith('.json'))
       .sort((left, right) => left.localeCompare(right))
       .map(readRouteSummary)
@@ -50,7 +55,10 @@ function main() {
   const output = `${JSON.stringify(summaries, null, 2)}\n`
 
   fs.mkdirSync(path.dirname(OUTPUT_FILE), { recursive: true })
-  if (fs.existsSync(OUTPUT_FILE) && fs.readFileSync(OUTPUT_FILE, 'utf8') === output) {
+  if (
+    fs.existsSync(OUTPUT_FILE) &&
+    fs.readFileSync(OUTPUT_FILE, 'utf8') === output
+  ) {
     console.log(`Photo route summaries are current: ${OUTPUT_FILE}`)
     return
   }
