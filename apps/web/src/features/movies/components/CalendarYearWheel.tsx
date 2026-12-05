@@ -304,7 +304,7 @@ function CalendarYearWheelControl(props: CalendarYearWheelProps) {
 
       <DropdownContent
         align="end"
-        className="!top-full !right-0 !mt-2 !min-w-0 origin-top-right overflow-visible rounded-2xl border border-slate-200/80 bg-white/92 p-2 shadow-[0_24px_48px_-28px_rgba(15,23,42,0.42)] ring-1 ring-black/5 backdrop-blur dark:border-[#2b2f36] dark:bg-[#17191c]/96 dark:ring-white/5"
+        className="!min-w-0 origin-top-right overflow-visible rounded-2xl border border-slate-200/80 bg-white/92 p-2 shadow-[0_24px_48px_-28px_rgba(15,23,42,0.42)] ring-1 ring-black/5 backdrop-blur dark:border-[#2b2f36] dark:bg-[#17191c]/96 dark:ring-white/5"
       >
         <div className="relative w-[4.25rem] overflow-hidden bg-transparent [mask-image:linear-gradient(to_bottom,transparent,black_18%,black_82%,transparent)] px-0 py-0 shadow-none [-webkit-mask-image:linear-gradient(to_bottom,transparent,black_18%,black_82%,transparent)] sm:w-[4.5rem]">
           <div className="relative" style={{ height: `${WHEEL_HEIGHT}px` }}>

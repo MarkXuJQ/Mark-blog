@@ -29,22 +29,6 @@ export function getGithubConfig(env = process.env) {
   }
 }
 
-async function githubFetch(url, token) {
-  const headers = {
-    accept: 'application/vnd.github+json',
-    'user-agent': 'mark-blog',
-  }
-  if (token) headers.authorization = `Bearer ${token}`
-
-  const response = await fetch(url, { headers })
-
-  if (!response.ok) {
-    throw new GithubHttpError(response.status, `GitHub HTTP ${response.status}`)
-  }
-
-  return response.json()
-}
-
 async function githubGraphql(query, variables, token) {
   const response = await fetch('https://api.github.com/graphql', {
     method: 'POST',
@@ -98,11 +82,7 @@ export function createGithubDemoData(username) {
     let seed = Math.imul(index + 29, 0x8f8b5a61)
     seed = Math.imul(seed ^ (seed >>> 16), 0x8af57957)
     seed = (seed ^ (seed >>> 16)) >>> 0
-    const total = resting
-      ? 0
-      : weekend
-        ? 40 + (seed % 95)
-        : 90 + (seed % 120)
+    const total = resting ? 0 : weekend ? 40 + (seed % 95) : 90 + (seed % 120)
 
     days.push({
       date: date.toISOString().slice(0, 10),
@@ -180,9 +160,7 @@ function buildContributionDays(weeks, currentYearWeeks) {
 
   // Keep the trailing N days (a full year so the client can render half-year
   // or full-year windows; the window shown is chosen client-side).
-  const entries = [...map.entries()].sort((a, b) =>
-    a[0].localeCompare(b[0])
-  )
+  const entries = [...map.entries()].sort((a, b) => a[0].localeCompare(b[0]))
   const end = entries.at(-1)?.[0]
   if (!end) return []
 
@@ -231,7 +209,10 @@ query ($username: String!) {
 export async function fetchGithubStats(config) {
   const { username, token } = config
   if (!username) {
-    throw new GithubConfigError('GITHUB_BAD_USERNAME', 'GitHub username missing')
+    throw new GithubConfigError(
+      'GITHUB_BAD_USERNAME',
+      'GitHub username missing'
+    )
   }
 
   // Contribution calendar requires authentication.
@@ -246,11 +227,7 @@ export async function fetchGithubStats(config) {
   ).toISOString()
 
   const [contributionResult, repoResult] = await Promise.all([
-    githubGraphql(
-      CONTRIBUTION_QUERY,
-      { username, from, to },
-      token
-    ),
+    githubGraphql(CONTRIBUTION_QUERY, { username, from, to }, token),
     githubGraphql(REPO_QUERY, { username }, token),
   ])
 
@@ -261,8 +238,7 @@ export async function fetchGithubStats(config) {
     )
   }
 
-  const collection =
-    contributionResult.data?.user?.contributionsCollection
+  const collection = contributionResult.data?.user?.contributionsCollection
   const weeks = collection?.contributionCalendar?.weeks ?? []
   const totalContributions =
     collection?.contributionCalendar?.totalContributions ?? 0

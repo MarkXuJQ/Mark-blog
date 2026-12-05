@@ -1,6 +1,7 @@
 import {
   lazy,
   Suspense,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -91,6 +92,15 @@ export function RootLayout() {
   const [isOverlayOpen, setIsOverlayOpen] = useState(false)
   const [hasMobileBlogDrawerTrigger, setHasMobileBlogDrawerTrigger] =
     useState(false)
+  // The footer container node, kept in state so the mobile drawer's observer can
+  // re-attach whenever the footer remounts (node identity changes → subscribers
+  // re-run). A plain ref would keep observing the unmounted node. Stable callback
+  // ref: React would otherwise invoke it with null on every render and re-trigger
+  // the state update below.
+  const [footerNode, setFooterNode] = useState<HTMLDivElement | null>(null)
+  const footerRefCallback = useCallback((node: HTMLDivElement | null) => {
+    setFooterNode((current) => (current === node ? current : node))
+  }, [])
   const [isTransitionActive, setIsTransitionActive] = useState(false)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [areClientInteractionsReady, setAreClientInteractionsReady] =
@@ -244,7 +254,10 @@ export function RootLayout() {
         {/* Content Container */}
         <div className="relative z-20 flex flex-1 flex-col">
           <FloatingControlsContext.Provider
-            value={{ setHasMobileBlogDrawerTrigger }}
+            value={{
+              setHasMobileBlogDrawerTrigger,
+              footerNode,
+            }}
           >
             <LayoutGroup id={POST_SHARED_LAYOUT_GROUP_ID}>
               <Outlet />
@@ -258,7 +271,10 @@ export function RootLayout() {
             columns shared z-20 the later sibling (footer) painted over the
             picker and swallowed every click in the overlap. */}
         {!isHome && !isOverlayOpen && !isTransitionActive && !isSearchOpen && (
-          <div className="relative z-0 mx-auto mt-auto w-full max-w-3xl px-4 pt-8 pb-8">
+          <div
+            ref={footerRefCallback}
+            className="relative z-0 mx-auto mt-auto w-full max-w-3xl px-4 pt-8 pb-8"
+          >
             <Footer />
           </div>
         )}

@@ -1,18 +1,39 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  AnimatePresence,
   motion,
   useMotionValue,
   useReducedMotion,
   useTransform,
 } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
+import type { LayoutMode } from '@/hooks/useReaderMode'
 import { cn } from '@/lib/classNames'
 import { clamp } from '@/lib/math'
 
 interface ReaderModeToggleProps {
-  simpleMode: boolean
-  onToggle: () => void
+  mode: LayoutMode
+  onChange: (mode: LayoutMode) => void
+}
+
+interface LayoutOption {
+  value: LayoutMode
+  labelKey: string
+  hintKey: string
+}
+
+interface NotePosition {
+  x: number
+  y: number
+}
+
+interface NoteDragState {
+  pointerId: number
+  startX: number
+  startY: number
+  originX: number
+  originY: number
 }
 
 type DockSide = 'left' | 'right'
@@ -84,6 +105,25 @@ const DEFAULT_TOP_RATIO = 0.5
 const STORAGE_KEY = 'blog-reader-mode-toggle-position-v2'
 const PORTAL_ROOT_ID = 'reader-mode-toggle-root'
 const TOGGLE_MARKER = 'reader-mode-toggle'
+const NOTE_MARKER = 'layout-switcher-note'
+
+const NOTE_WIDTH = 224
+const NOTE_HEIGHT = 236
+const NOTE_GAP = 10
+
+const LAYOUT_OPTIONS: LayoutOption[] = [
+  { value: 'rich', labelKey: 'blog.layoutSwitcher.rich', hintKey: 'blog.layoutSwitcher.richHint' },
+  {
+    value: 'clean',
+    labelKey: 'blog.layoutSwitcher.clean',
+    hintKey: 'blog.layoutSwitcher.cleanHint',
+  },
+  {
+    value: 'simple',
+    labelKey: 'blog.layoutSwitcher.simple',
+    hintKey: 'blog.layoutSwitcher.simpleHint',
+  },
+]
 
 /** Loose spring: the tag trails the cursor slightly while being dragged. */
 const FOLLOW_SPRING: SpringConfig = { stiffness: 820, damping: 46, mass: 0.9 }
@@ -124,21 +164,18 @@ const SIDE_PRESENTATION: Record<DockSide, { labelAnchor: string }> = {
 /**
  * A little rubber tab pinned to the left or right edge of the viewport.
  *
- * - A plain click stretches it outwards and lets it spring back while the
- *   reading mode toggles.
+ * - A plain click stretches it outwards and opens a small draggable note with
+ *   the three blog layouts.
  * - Dragging it stretches the tab (it squashes vertically) and moves it along
  *   the edge.
  * - Pull it far enough inwards and it pops off the edge into a droplet that
  *   follows the cursor; dropping it on either side flings it back, where it
  *   flattens against the wall and swells back up into a tab.
  *
- * The geometry is driven by a small spring integrator on motion values so the
- * interaction keeps its weight and never fights React re-renders.
+ * The tab geometry is driven by a small spring integrator on motion values so
+ * the interaction keeps its weight and never fights React re-renders.
  */
-export function ReaderModeToggle({
-  simpleMode,
-  onToggle,
-}: ReaderModeToggleProps) {
+export function ReaderModeToggle({ mode, onChange }: ReaderModeToggleProps) {
   const { t } = useTranslation()
   const reducedMotion = useReducedMotion() ?? false
 
@@ -146,6 +183,15 @@ export function ReaderModeToggle({
   const [side, setSide] = useState<DockSide>('left')
   const [phase, setPhase] = useState<Phase>('docked')
   const [preview, setPreview] = useState<DropSlot | null>(null)
+  const [noteOpen, setNoteOpen] = useState(false)
+  const [notePosition, setNotePosition] = useState<NotePosition | null>(null)
+  const noteDragRef = useRef<NoteDragState | null>(null)
+  const noteOffsetRef = useRef<NotePosition>({ x: 0, y: 0 })
+  const notePosRef = useRef<NotePosition>({ x: 0, y: 0 })
+  const noteInitializedRef = useRef(false)
+  const noteOpenRef = useRef(false)
+
+  noteOpenRef.current = noteOpen
 
   const x = useMotionValue(0)
   const y = useMotionValue(0)
@@ -591,6 +637,8 @@ export function ReaderModeToggle({
         if (Math.hypot(deltaX, deltaY) < DRAG_ACTIVATION) return
         drag.moved = true
         suppressClickRef.current = true
+        // Moving the tab collapses the note; a fresh click opens it again.
+        setNoteOpen(false)
       }
 
       if (drag.phase === 'docked') {
@@ -608,10 +656,9 @@ export function ReaderModeToggle({
         applyTarget(tagShape(drag.side, nextTop, inward), FOLLOW_SPRING)
       } else {
         applyTarget(dotShape(event.clientX, event.clientY), FOLLOW_SPRING)
-        commitPreview({
-          side: sideFromX(event.clientX),
-          top: clampTop(event.clientY - TAG_HEIGHT / 2),
-        })
+        const nextSide = sideFromX(event.clientX)
+        const nextTop = clampTop(event.clientY - TAG_HEIGHT / 2)
+        commitPreview({ side: nextSide, top: nextTop })
       }
 
       event.preventDefault()
@@ -676,6 +723,7 @@ export function ReaderModeToggle({
         applyTarget(tagShape(sideRef.current, clampedTop, 0), SETTLE_SPRING)
         writeStoredPosition({ side: sideRef.current, top: clampedTop })
       }
+      setNoteOpen(false)
     }
 
     window.addEventListener('resize', handleResize)
@@ -691,6 +739,148 @@ export function ReaderModeToggle({
     },
     [clearPulse]
   )
+
+  /* ---------------------------------------------------------------- */
+  /* layout note                                                       */
+  /* ---------------------------------------------------------------- */
+
+  const noteHeight = useCallback(() => {
+    const el = document.querySelector(`[data-layout-note="${NOTE_MARKER}"]`)
+    return el instanceof HTMLElement && el.offsetHeight > 0
+      ? el.offsetHeight
+      : NOTE_HEIGHT
+  }, [])
+
+  /** Anchor to the tab's resting position (click stretch must not shift it). */
+  const noteBasePosition = useCallback((): NotePosition => {
+    const height = noteHeight()
+    const x =
+      sideRef.current === 'left'
+        ? TAG_WIDTH + NOTE_GAP
+        : window.innerWidth - TAG_WIDTH - NOTE_GAP - NOTE_WIDTH
+    return {
+      x: clamp(x, 12, Math.max(12, window.innerWidth - NOTE_WIDTH - 12)),
+      y: clamp(
+        topRef.current + TAG_HEIGHT / 2 - height / 2,
+        12,
+        Math.max(12, window.innerHeight - height - 12)
+      ),
+    }
+  }, [noteHeight])
+
+  const clampedNotePosition = useCallback(
+    (x: number, y: number): NotePosition => ({
+      x: clamp(x, 12, Math.max(12, window.innerWidth - NOTE_WIDTH - 12)),
+      y: clamp(y, 12, Math.max(12, window.innerHeight - noteHeight() - 12)),
+    }),
+    [noteHeight]
+  )
+
+  /** Re-anchor the note to the tab, preserving any manual drag offset. */
+  const syncNotePosition = useCallback(
+    (force = false) => {
+      if (!noteOpenRef.current && !force) return
+      const base = noteBasePosition()
+      const next = clampedNotePosition(
+        base.x + noteOffsetRef.current.x,
+        base.y + noteOffsetRef.current.y
+      )
+      notePosRef.current = next
+      setNotePosition(next)
+    },
+    [clampedNotePosition, noteBasePosition]
+  )
+  useEffect(() => {
+    if (!noteOpen) return
+
+    const handleNoteMove = (event: PointerEvent) => {
+      const drag = noteDragRef.current
+      if (!drag || drag.pointerId !== event.pointerId) return
+      const next = clampedNotePosition(
+        drag.originX + event.clientX - drag.startX,
+        drag.originY + event.clientY - drag.startY
+      )
+      const base = noteBasePosition()
+      noteOffsetRef.current = { x: next.x - base.x, y: next.y - base.y }
+      notePosRef.current = next
+      setNotePosition(next)
+    }
+
+    const endNoteDrag = (event: PointerEvent) => {
+      if (noteDragRef.current?.pointerId !== event.pointerId) return
+      noteDragRef.current = null
+    }
+
+    const cancelNoteDrag = () => {
+      noteDragRef.current = null
+    }
+
+    window.addEventListener('pointermove', handleNoteMove)
+    window.addEventListener('pointerup', endNoteDrag)
+    window.addEventListener('pointercancel', endNoteDrag)
+    window.addEventListener('blur', cancelNoteDrag)
+    return () => {
+      window.removeEventListener('pointermove', handleNoteMove)
+      window.removeEventListener('pointerup', endNoteDrag)
+      window.removeEventListener('pointercancel', endNoteDrag)
+      window.removeEventListener('blur', cancelNoteDrag)
+    }
+  }, [clampedNotePosition, noteBasePosition, noteOpen])
+
+  useEffect(() => {
+    if (!noteOpen || !portalRoot) return
+
+    const handleOutsidePointerDown = (event: PointerEvent) => {
+      const target = event.target
+      if (!(target instanceof Element)) return
+      if (
+        target.closest('[data-layout-note]') ||
+        target.closest(`[data-${TOGGLE_MARKER}]`)
+      ) {
+        return
+      }
+      setNoteOpen(false)
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setNoteOpen(false)
+    }
+
+    document.addEventListener('pointerdown', handleOutsidePointerDown, true)
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener(
+        'pointerdown',
+        handleOutsidePointerDown,
+        true
+      )
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [noteOpen, portalRoot])
+
+  const handleNotePointerDown = (
+    event: React.PointerEvent<HTMLDivElement>
+  ) => {
+    if (event.button !== 0) return
+    if ((event.target as Element).closest('button')) return
+    noteDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      originX: notePosRef.current.x,
+      originY: notePosRef.current.y,
+    }
+    if (!noteInitializedRef.current) {
+      noteInitializedRef.current = true
+      noteOffsetRef.current = { x: 0, y: 0 }
+      syncNotePosition(true)
+    }
+  }
+
+  const handleLayoutChange = (next: LayoutMode) => {
+    onChange(next)
+    setNoteOpen(false)
+  }
 
   /* ---------------------------------------------------------------- */
   /* interactions                                                      */
@@ -712,8 +902,18 @@ export function ReaderModeToggle({
       )
     }
 
-    onToggle()
+    if (!noteInitializedRef.current) {
+      noteInitializedRef.current = true
+      noteOffsetRef.current = { x: 0, y: 0 }
+    }
+    syncNotePosition(true)
+    setNoteOpen((open) => !open)
   }
+
+  /* The note is measured only once it is mounted, then re-anchored. */
+  useLayoutEffect(() => {
+    if (noteOpen) syncNotePosition(true)
+  }, [noteOpen, syncNotePosition])
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || phaseRef.current !== 'docked') return
@@ -742,6 +942,8 @@ export function ReaderModeToggle({
 
   if (!portalRoot) return null
 
+  const notePos = notePosition ?? noteBasePosition()
+
   return createPortal(
     <>
       {preview ? (
@@ -763,6 +965,84 @@ export function ReaderModeToggle({
           transition={{ type: 'spring', stiffness: 420, damping: 34 }}
         />
       ) : null}
+
+      <AnimatePresence>
+        {noteOpen ? (
+          <motion.div
+            key="layout-note"
+            data-layout-note={NOTE_MARKER}
+            initial={{ opacity: 0, scale: 0.94, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 6 }}
+            transition={
+              reducedMotion
+                ? { duration: 0 }
+                : { type: 'spring', stiffness: 520, damping: 34 }
+            }
+            className={cn(
+              'fixed z-[82] hidden w-[224px] overflow-hidden rounded-2xl border border-slate-200/80 bg-white/95 text-[var(--text-primary)] shadow-[0_18px_50px_-20px_rgba(15,23,42,0.45)] backdrop-blur-xl select-none lg:block',
+              'dark:border-[#2b2f36] dark:bg-[#17191c]'
+            )}
+            style={{ left: notePos.x, top: notePos.y }}
+          >
+            <div
+              onPointerDown={handleNotePointerDown}
+              className="font-round flex touch-none cursor-grab items-center justify-between border-b border-slate-200/70 px-3 py-2.5 text-xs font-semibold tracking-wide active:cursor-grabbing dark:border-[#2b2f36]"
+            >
+              <span>{t('blog.layoutSwitcher.label')}</span>
+              <button
+                type="button"
+                onClick={() => setNoteOpen(false)}
+                aria-label={t('blog.layoutSwitcher.close')}
+                className="flex h-5 w-5 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-slate-100 hover:text-[var(--text-primary)] dark:hover:bg-slate-800"
+              >
+                <span aria-hidden className="text-sm leading-none">
+                  ×
+                </span>
+              </button>
+            </div>
+
+            <div className="space-y-1 p-2">
+              {LAYOUT_OPTIONS.map((option) => {
+                const active = mode === option.value
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => handleLayoutChange(option.value)}
+                    aria-pressed={active}
+                    className={cn(
+                      'flex w-full items-center gap-2.5 rounded-xl border px-2 py-2 text-left transition-colors',
+                      active
+                        ? 'border-[color-mix(in_srgb,var(--brand-400)_35%,transparent)] bg-[color-mix(in_srgb,var(--brand-400)_12%,transparent)]'
+                        : 'border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/60',
+                      'focus:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--brand-400)_72%,transparent)]'
+                    )}
+                  >
+                    <LayoutPreview mode={option.value} active={active} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13px] font-medium leading-tight">
+                        {t(option.labelKey)}
+                      </span>
+                      <span className="mt-0.5 block text-[11px] leading-tight text-[var(--text-secondary)]">
+                        {t(option.hintKey)}
+                      </span>
+                    </span>
+                    {active ? (
+                      <span
+                        aria-hidden
+                        className="text-xs font-semibold text-[var(--brand-500)]"
+                      >
+                        ✓
+                      </span>
+                    ) : null}
+                  </button>
+                )
+              })}
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
 
       <motion.div
         onPointerDown={handlePointerDown}
@@ -798,17 +1078,12 @@ export function ReaderModeToggle({
             'focus:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--brand-400)_72%,transparent)]',
             SIDE_PRESENTATION[side].labelAnchor
           )}
-          aria-pressed={simpleMode}
-          aria-label={
-            simpleMode
-              ? t('blog.readerMode.switchToRich')
-              : t('blog.readerMode.switchToSimple')
-          }
-          title={
-            simpleMode ? t('blog.readerMode.rich') : t('blog.readerMode.simple')
-          }
+          aria-expanded={noteOpen}
+          aria-haspopup="dialog"
+          aria-label={t('blog.layoutSwitcher.open')}
+          title={t('blog.layoutSwitcher.label')}
         >
-          {simpleMode ? t('blog.readerMode.rich') : t('blog.readerMode.simple')}
+          {t('blog.layoutSwitcher.label')}
         </motion.button>
 
         <motion.span
@@ -819,6 +1094,37 @@ export function ReaderModeToggle({
       </motion.div>
     </>,
     portalRoot
+  )
+}
+
+/** Tiny diagram of the three layouts, shown on each option in the note. */
+function LayoutPreview({
+  mode,
+  active,
+}: {
+  mode: LayoutMode
+  active: boolean
+}) {
+  const strong = active
+    ? 'bg-[var(--brand-500)]'
+    : 'bg-slate-300 dark:bg-slate-600'
+  const faint = active
+    ? 'bg-[color-mix(in_srgb,var(--brand-500)_38%,transparent)]'
+    : 'bg-slate-200 dark:bg-slate-700'
+
+  return (
+    <span
+      aria-hidden
+      className="flex h-8 w-9 shrink-0 items-center gap-[3px] rounded-md bg-slate-100 p-[3px] dark:bg-slate-800/70"
+    >
+      {mode === 'rich' ? (
+        <span className={cn('h-full w-[5px] rounded-[2px]', faint)} />
+      ) : null}
+      <span className={cn('h-full flex-1 rounded-[2px]', strong)} />
+      {mode !== 'simple' ? (
+        <span className={cn('h-full w-[5px] rounded-[2px]', faint)} />
+      ) : null}
+    </span>
   )
 }
 

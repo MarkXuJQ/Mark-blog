@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import process from 'node:process'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -54,7 +55,12 @@ async function probeOne(item, signal) {
 
   const tryFetch = async (method) => {
     try {
-      const res = await fetch(item.url, { method, redirect: 'follow', signal, headers })
+      const res = await fetch(item.url, {
+        method,
+        redirect: 'follow',
+        signal,
+        headers,
+      })
       try {
         await res.body?.cancel()
       } catch {
@@ -91,18 +97,20 @@ export async function detectLostFriends(items = readFriendLinks()) {
   const timer = setTimeout(() => controller.abort(), PROBE_TOTAL_TIMEOUT_MS)
   let results
   try {
-    results = await Promise.all(items.map(async (item) => {
-      const probe = await probeOne(item, controller.signal)
-      return {
-        id: item.id,
-        category: item.category,
-        name: item.name,
-        url: item.url,
-        description: item.description,
-        status: classifyStatus(probe.status),
-        httpStatus: probe.status ?? null,
-      }
-    }))
+    results = await Promise.all(
+      items.map(async (item) => {
+        const probe = await probeOne(item, controller.signal)
+        return {
+          id: item.id,
+          category: item.category,
+          name: item.name,
+          url: item.url,
+          description: item.description,
+          status: classifyStatus(probe.status),
+          httpStatus: probe.status ?? null,
+        }
+      })
+    )
   } finally {
     clearTimeout(timer)
   }
@@ -110,7 +118,12 @@ export async function detectLostFriends(items = readFriendLinks()) {
   const archived = results
     .filter((r) => r.status === 'down')
     .map(({ id, category, name, url, description, httpStatus }) => ({
-      id, category, name, url, description, httpStatus,
+      id,
+      category,
+      name,
+      url,
+      description,
+      httpStatus,
     }))
 
   return {
@@ -125,7 +138,10 @@ function main() {
     .then((payload) => {
       const output = `${JSON.stringify(payload, null, 2)}\n`
       fs.mkdirSync(path.dirname(OUTPUT_FILE), { recursive: true })
-      if (fs.existsSync(OUTPUT_FILE) && fs.readFileSync(OUTPUT_FILE, 'utf8') === output) {
+      if (
+        fs.existsSync(OUTPUT_FILE) &&
+        fs.readFileSync(OUTPUT_FILE, 'utf8') === output
+      ) {
         console.log(`Friend status is current: ${OUTPUT_FILE}`)
         return
       }
@@ -143,11 +159,18 @@ function main() {
         checkedAt: new Date().toISOString(),
       }
       fs.mkdirSync(path.dirname(OUTPUT_FILE), { recursive: true })
-      fs.writeFileSync(OUTPUT_FILE, `${JSON.stringify(fallback, null, 2)}\n`, 'utf8')
+      fs.writeFileSync(
+        OUTPUT_FILE,
+        `${JSON.stringify(fallback, null, 2)}\n`,
+        'utf8'
+      )
     })
 }
 
 // Allow running as a script: `node scripts/detect-lost-friends.js`
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   main()
 }

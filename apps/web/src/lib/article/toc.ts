@@ -1,3 +1,5 @@
+import GithubSlugger from 'github-slugger'
+
 export type TocItem = { id: string; text: string; level: number }
 
 type SetupTocOptions = {
@@ -10,32 +12,27 @@ type SetupTocOptions = {
 
 const HEADING_ID_ATTRIBUTE = 'data-generated-heading-id'
 
-function createHeadingId(text: string, usedIds: Record<string, number>) {
-  let base = text
-    .toLowerCase()
-    .replace(/\s+/g, '-')
-    .replace(/[^\w\u4e00-\u9fa5-]/g, '')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '')
-
-  if (!base) base = 'heading'
-
-  const count = (usedIds[base] ?? -1) + 1
-  usedIds[base] = count
-  return count === 0 ? base : `${base}-${count}`
-}
-
 function ensureHeadingId(
   heading: HTMLElement,
   text: string,
-  usedIds: Record<string, number>
+  slugger: GithubSlugger
 ) {
   const existingGeneratedId = heading.getAttribute(HEADING_ID_ATTRIBUTE)
-  const candidateId =
-    heading.id || existingGeneratedId || createHeadingId(text, usedIds)
+  const explicitId = heading.id || existingGeneratedId
+
+  let candidateId: string
+  if (explicitId) {
+    candidateId = explicitId
+    // Reserve the explicit id so a later heading with the same text gets a
+    // suffixed id instead of silently colliding with it.
+    slugger.slug(candidateId)
+  } else {
+    // github-slugger returns '' for text with nothing slugifiable left.
+    candidateId = slugger.slug(text) || 'heading'
+  }
+
   heading.id = candidateId
   heading.setAttribute(HEADING_ID_ATTRIBUTE, candidateId)
-  usedIds[candidateId] = Math.max(usedIds[candidateId] ?? 0, 0)
   return candidateId
 }
 
@@ -67,12 +64,13 @@ export function setupTocTree(
     return level >= minLevel && level <= maxLevel
   })
 
-  const usedIds: Record<string, number> = {}
+  // A fresh slugger per setup keeps dedup counters independent across calls.
+  const slugger = new GithubSlugger()
   const flat: TocItem[] = headings
     .map((h) => {
       const text = (h.textContent || '').trim()
       if (!text) return null
-      const id = ensureHeadingId(h, text, usedIds)
+      const id = ensureHeadingId(h, text, slugger)
       const level = h.tagName === 'H1' ? 1 : h.tagName === 'H2' ? 2 : 3
       return { id, text, level }
     })

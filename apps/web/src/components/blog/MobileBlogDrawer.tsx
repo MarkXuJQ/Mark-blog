@@ -2,7 +2,7 @@ import { useContext, useEffect, useLayoutEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { NavLink, useLocation } from 'react-router-dom'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, inView } from 'framer-motion'
 import { FileText, Layers, X } from 'lucide-react'
 import { FiSidebar } from 'react-icons/fi'
 import { RiLinksLine, RiSubwayFill } from 'react-icons/ri'
@@ -10,25 +10,27 @@ import { cn } from '@/lib/classNames'
 import { getImageUrl } from '@/lib/image'
 import { TRAVELLINGS_URL } from '@/lib/links/socialLinks'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
+import type { LayoutMode } from '@/hooks/useReaderMode'
 import { FloatingControlsContext } from '@/app/providers/FloatingControlsContext'
 
 interface MobileBlogDrawerProps {
-  simpleMode: boolean
-  onToggleMode: () => void
+  mode: LayoutMode
+  onModeChange: (mode: LayoutMode) => void
 }
 
 const PORTAL_ROOT_ID = 'mobile-blog-drawer-root'
+// Mobile only offers the two reading surfaces: rich (丰富) and simple (简洁).
+// The clean (无框) mode stays a desktop-only option.
+const MOBILE_LAYOUT_MODES: LayoutMode[] = ['rich', 'simple']
 
-export function MobileBlogDrawer({
-  simpleMode,
-  onToggleMode,
-}: MobileBlogDrawerProps) {
+export function MobileBlogDrawer({ mode, onModeChange }: MobileBlogDrawerProps) {
   const { t, i18n } = useTranslation()
   const location = useLocation()
-  const { setHasMobileBlogDrawerTrigger } = useContext(FloatingControlsContext)
+  const { setHasMobileBlogDrawerTrigger, footerNode } = useContext(
+    FloatingControlsContext
+  )
   const [open, setOpen] = useState(false)
   const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null)
-  const [footerOffset, setFooterOffset] = useState(0)
   const isDrawerTriggerVisible = useMediaQuery('(max-width: 1023px)')
   const isZh = i18n.language?.startsWith('zh')
   const shouldShowTrigger =
@@ -36,6 +38,41 @@ export function MobileBlogDrawer({
     location.pathname === '/archive' ||
     location.pathname === '/links'
   const isTriggerAvailable = shouldShowTrigger && isDrawerTriggerVisible
+  // The drawer only offers rich/simple; a desktop-chosen `clean` preference should
+  // present as the rich surface here (display-only normalization — the stored
+  // preference and desktop rendering are untouched).
+  const mobileMode = mode === 'clean' ? 'rich' : mode
+
+  // Library-backed footer-avoidance (framer-motion `inView` → IntersectionObserver):
+  // lifts the trigger above the footer whenever it scrolls into view, replacing the
+  // previous hand-rolled rAF + scroll/resize listener. Keyed on the footer node
+  // itself: whenever RootLayout remounts the footer (e.g. an overlay closes), the
+  // node identity changes and this effect re-subscribes to the fresh element.
+  const [triggerBottom, setTriggerBottom] = useState(24)
+  useEffect(() => {
+    if (!footerNode) {
+      setTriggerBottom(24)
+      return
+    }
+    let measureFrame = 0
+    const measure = () => {
+      cancelAnimationFrame(measureFrame)
+      measureFrame = requestAnimationFrame(() => {
+        setTriggerBottom(footerNode.getBoundingClientRect().height + 8)
+      })
+    }
+    // `onStart` fires on entering the viewport; the returned function runs on the
+    // next leave, which is how we track the current visibility state.
+    const onEnter = () => {
+      measure()
+      window.addEventListener('resize', measure)
+      return () => {
+        setTriggerBottom(24)
+        window.removeEventListener('resize', measure)
+      }
+    }
+    return inView(footerNode, onEnter, { margin: '0px 0px -16px 0px' })
+  }, [footerNode])
 
   useEffect(() => {
     if (window.__PRERENDER__) return
@@ -76,36 +113,6 @@ export function MobileBlogDrawer({
   }, [open])
 
   useEffect(() => {
-    if (!isTriggerAvailable || open) return
-
-    let frameId = 0
-    const updateFooterOffset = () => {
-      window.cancelAnimationFrame(frameId)
-      frameId = window.requestAnimationFrame(() => {
-        const footer = document.querySelector('footer')
-        if (!footer) {
-          setFooterOffset(0)
-          return
-        }
-
-        const footerTop = footer.getBoundingClientRect().top
-        const overlap = Math.max(0, window.innerHeight - footerTop)
-        setFooterOffset(Math.max(0, overlap - 16))
-      })
-    }
-
-    updateFooterOffset()
-    window.addEventListener('scroll', updateFooterOffset, { passive: true })
-    window.addEventListener('resize', updateFooterOffset)
-
-    return () => {
-      window.cancelAnimationFrame(frameId)
-      window.removeEventListener('scroll', updateFooterOffset)
-      window.removeEventListener('resize', updateFooterOffset)
-    }
-  }, [isTriggerAvailable, open])
-
-  useEffect(() => {
     if (!open) return
 
     window.dispatchEvent(
@@ -129,10 +136,17 @@ export function MobileBlogDrawer({
         ? createPortal(
             <>
               {isTriggerAvailable && !open ? (
-                <button
+                <motion.button
                   type="button"
                   className={styles.trigger}
-                  style={{ bottom: `calc(1.5rem + ${footerOffset}px)` }}
+                  animate={{ bottom: triggerBottom }}
+                  initial={false}
+                  transition={{
+                    type: 'spring',
+                    stiffness: 380,
+                    damping: 32,
+                    mass: 0.9,
+                  }}
                   onClick={() => setOpen(true)}
                   data-mobile-blog-drawer-trigger="true"
                   aria-label={isZh ? '打开博客侧栏' : 'Open blog drawer'}
@@ -143,7 +157,7 @@ export function MobileBlogDrawer({
                     className="h-5 w-5"
                     aria-hidden="true"
                   />
-                </button>
+                </motion.button>
               ) : null}
 
               <AnimatePresence>
@@ -234,26 +248,25 @@ export function MobileBlogDrawer({
                       </nav>
 
                       <div className={styles.modePanel}>
-                        <div>
-                          <p className={styles.modeTitle}>
-                            {t('blog.readerMode.label')}
-                          </p>
-                          <p className={styles.modeHint}>
-                            {simpleMode
-                              ? t('blog.readerMode.simpleOn')
-                              : t('blog.readerMode.richOn')}
-                          </p>
+                        <p className={styles.modeTitle}>
+                          {t('blog.layoutSwitcher.label')}
+                        </p>
+                        <div className="mt-2 grid grid-cols-2 gap-1.5">
+                          {MOBILE_LAYOUT_MODES.map((option) => (
+                            <button
+                              key={option}
+                              type="button"
+                              onClick={() => onModeChange(option)}
+                              aria-pressed={mobileMode === option}
+                              className={cn(
+                                styles.modeButton,
+                                mobileMode === option && styles.modeButtonActive
+                              )}
+                            >
+                              {t(`blog.layoutSwitcher.${option}`)}
+                            </button>
+                          ))}
                         </div>
-                        <button
-                          type="button"
-                          className={styles.modeButton}
-                          onClick={onToggleMode}
-                          aria-pressed={simpleMode}
-                        >
-                          {simpleMode
-                            ? t('blog.readerMode.useRich')
-                            : t('blog.readerMode.useSimple')}
-                        </button>
                       </div>
                     </motion.aside>
                   </>
@@ -312,7 +325,7 @@ function DrawerExternalLink({
 
 const styles = {
   trigger:
-    'fixed right-6 z-[88] inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white/90 text-slate-600 shadow-sm backdrop-blur transition-[bottom,background-color,color] duration-200 ease-out hover:bg-slate-50 lg:hidden dark:border-[var(--border-color)] dark:bg-[color-mix(in_srgb,var(--surface-card)_92%,transparent)] dark:text-[var(--text-secondary)] dark:hover:bg-[var(--surface-card)] dark:hover:text-[var(--text-primary)]',
+    'fixed right-6 z-[88] inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white/90 text-slate-600 shadow-sm backdrop-blur transition-[background-color,color] duration-200 ease-out hover:bg-slate-50 lg:hidden dark:border-[var(--border-color)] dark:bg-[color-mix(in_srgb,var(--surface-card)_92%,transparent)] dark:text-[var(--text-secondary)] dark:hover:bg-[var(--surface-card)] dark:hover:text-[var(--text-primary)]',
   backdrop:
     'fixed inset-0 z-[89] bg-slate-950/24 backdrop-blur-[2px] lg:hidden',
   drawer:
@@ -342,9 +355,10 @@ const styles = {
     ),
   navIcon: 'text-blue-500',
   modePanel:
-    'mx-4 mt-auto mb-5 flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 dark:border-[var(--border-color)] dark:bg-[color-mix(in_srgb,var(--surface-card)_84%,var(--page-background)_16%)]',
+    'mx-4 mt-auto mb-5 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 dark:border-[var(--border-color)] dark:bg-[color-mix(in_srgb,var(--surface-card)_84%,var(--page-background)_16%)]',
   modeTitle: 'text-sm font-medium text-slate-900 dark:text-slate-100',
-  modeHint: 'mt-0.5 text-xs text-slate-500 dark:text-slate-400',
   modeButton:
-    'shrink-0 rounded-md bg-slate-900 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-slate-700 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white',
+    'rounded-md border border-transparent px-2 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 dark:text-[var(--text-secondary)] dark:hover:bg-slate-800',
+  modeButtonActive:
+    'border-[color-mix(in_srgb,var(--brand-400)_35%,transparent)] bg-[color-mix(in_srgb,var(--brand-400)_14%,transparent)] text-[var(--brand-600)] dark:text-[var(--brand-400)]',
 }

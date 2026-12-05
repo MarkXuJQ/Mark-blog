@@ -167,7 +167,7 @@ export function Comments({
   showTitle?: boolean
   onCommentLoaded?: () => void
   onSubmit?: (comment: TwikooCommentPayload) => void | Promise<void>
-  /** Comment id → highlighted text, rendered as a one-line quote preview. */
+  /** Comment id → highlighted text, shown as a quote on the main annotation only. */
   annotationQuotes?: Record<string, string>
 } = {}) {
   const { t, i18n } = useTranslation()
@@ -443,12 +443,13 @@ export function Comments({
         console.error('Comment avatar decoration failed:', error)
       })
 
-      // Inline comments carry an anchor marker in their body. Show the
-      // highlighted text above the comment in the bottom list too. Attribute
-      // writes only: these nodes belong to Twikoo's Vue app.
+      // The main annotation carries its highlighted sentence in the bottom
+      // list too. Replies never get it: they already live under that quote.
+      // Attribute writes only; these nodes belong to Twikoo's Vue app.
       const quotes = annotationQuotesRef.current
       if (quotes) {
         wrap.querySelectorAll<HTMLElement>('.tk-comment').forEach((node) => {
+          if (node.closest('.tk-replies')) return
           const quote = quotes[node.id]
           // `attr()` on `.tk-content::before` reads that element's own
           // attributes, so mirror the quote onto the inner content block too.
@@ -1074,9 +1075,10 @@ export function Comments({
         .twikoo-wrap[data-variant="default"] .tk-comments-container {
             margin-top: 1.2rem !important;
         }
-        /* Inline comments show their highlighted sentence below the normal
-           nickname/time row and above the comment body. Attribute-only writes. */
-        .twikoo-wrap[data-variant="default"] .tk-comment[data-annotation-quote] .tk-content::before {
+        /* Main annotation comments show their highlighted sentence below the
+           nickname/time row. Target .tk-content itself: a descendant selector
+           from .tk-comment would also match .tk-content inside its replies. */
+        .twikoo-wrap[data-variant="default"] .tk-content[data-annotation-quote]::before {
             content: '❝ ' attr(data-annotation-quote);
             display: block;
             box-sizing: border-box;
@@ -1093,7 +1095,7 @@ export function Comments({
             overflow: hidden;
             text-overflow: ellipsis;
         }
-        .dark .twikoo-wrap[data-variant="default"] .tk-comment[data-annotation-quote] .tk-content::before {
+        .dark .twikoo-wrap[data-variant="default"] .tk-content[data-annotation-quote]::before {
             background: rgba(255, 89, 65, 0.12);
             color: #9aa4b2;
         }

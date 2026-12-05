@@ -83,6 +83,7 @@ function buildPostSummaries() {
       wordCount: countWords(content),
       image: normalizeOptionalString(data.image),
       ...(data.imageOverlay === true ? { imageOverlay: true } : {}),
+      ...(data.isDraft === true ? { isDraft: true } : {}),
       aliases: normalizeOptionalStringArray(data.aliases),
       tags: normalizeOptionalStringArray(data.tags),
       category: normalizeOptionalString(data.category),

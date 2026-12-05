@@ -1,3 +1,5 @@
+import MiniSearch from 'minisearch'
+import { escapeHtml } from '@/lib/escapeHtml'
 import type { BlogPost } from '@/lib/content/posts'
 
 export type BlogSearchDoc = {
@@ -14,15 +16,6 @@ export type BlogSearchHit = {
 
 export function normalizeQuery(query: string) {
   return query.trim().toLowerCase()
-}
-
-function escapeHtml(text: string) {
-  return text
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;')
 }
 
 export function htmlToText(html: string) {
@@ -88,6 +81,106 @@ export function buildSnippetHtml(
   )
 }
 
+/** CJK ranges covered by MiniSearch's word splitter below. */
+const CJK_CHAR_RE = /[\u3400-\u9fff]/
+const NON_WORD_RE = /[^\p{L}\p{N}]+/u
+
+/**
+ * Tokenize a contiguous CJK run into overlapping bigrams plus the final
+ * character, so that any substring of a CJK sequence can be recalled by
+ * prefix matching, e.g. query "图搜索" hits "图片搜索".
+ */
+function pushCjkBigrams(tokens: string[], run: string) {
+  if (run.length === 1) {
+    tokens.push(run)
+    return
+  }
+  for (let i = 0; i < run.length - 1; i++) {
+    tokens.push(run.slice(i, i + 2))
+  }
+  tokens.push(run[run.length - 1])
+}
+
+/** Split one lowercased word into latin/alnum tokens and CJK bigrams. */
+function tokenizeWord(word: string, tokens: string[]) {
+  const parts = word.split(/([\u3400-\u9fff]+)/).filter(Boolean)
+  for (const part of parts) {
+    if (CJK_CHAR_RE.test(part)) pushCjkBigrams(tokens, part)
+    else tokens.push(part)
+  }
+}
+
+function tokenizeForSearch(text: string): string[] {
+  const tokens: string[] = []
+  const words = text.toLowerCase().split(NON_WORD_RE)
+  for (const word of words) {
+    if (word) tokenizeWord(word, tokens)
+  }
+  return tokens
+}
+
+interface SearchableRecord {
+  searchId: string
+  title: string
+  summary: string
+  tags: string
+  category: string
+  haystack: string
+}
+
+interface SearchIndexEntry {
+  index: MiniSearch<SearchableRecord>
+  docsById: Map<string, BlogSearchDoc>
+}
+
+const SEARCH_FIELD_BOOST = {
+  title: 5,
+  summary: 4,
+  tags: 3,
+  category: 2,
+  haystack: 1,
+}
+
+/**
+ * MiniSearch needs a unique id per document and would re-tokenize every
+ * post on each call, so the built index is cached per docs array instead.
+ */
+const searchIndexCache = new WeakMap<BlogSearchDoc[], SearchIndexEntry>()
+
+function getSearchIndex(docs: BlogSearchDoc[]): SearchIndexEntry {
+  const cached = searchIndexCache.get(docs)
+  if (cached) return cached
+
+  const index = new MiniSearch<SearchableRecord>({
+    idField: 'searchId',
+    fields: ['title', 'summary', 'tags', 'category', 'haystack'],
+    tokenize: tokenizeForSearch,
+    processTerm: (term) => term,
+  })
+
+  const docsById = new Map<string, BlogSearchDoc>()
+  index.addAll(
+    docs.map((doc, i) => {
+      const post = doc.post
+      // `#i` keeps the id unique even if two posts ever share a slug.
+      const searchId = `${post.id}#${i}`
+      docsById.set(searchId, doc)
+      return {
+        searchId,
+        title: post.title ?? '',
+        summary: post.summary ?? '',
+        tags: post.tags?.join(' ') ?? '',
+        category: post.category ?? '',
+        haystack: doc.haystack,
+      }
+    })
+  )
+
+  const entry: SearchIndexEntry = { index, docsById }
+  searchIndexCache.set(docs, entry)
+  return entry
+}
+
 export function searchBlogDocs(
   docs: BlogSearchDoc[],
   query: string,
@@ -97,9 +190,23 @@ export function searchBlogDocs(
   const q = normalizeQuery(query)
   if (!q) return []
 
+  const { index, docsById } = getSearchIndex(docs)
+  const ranked = index.search(q, {
+    combineWith: 'OR',
+    prefix: true,
+    boost: SEARCH_FIELD_BOOST,
+  })
+
   const hits: BlogSearchHit[] = []
 
-  for (const doc of docs) {
+  for (const result of ranked) {
+    if (hits.length >= maxHits) break
+
+    const doc = docsById.get(String(result.id))
+    if (!doc) continue
+
+    // MiniSearch is token based; keep the old exact-substring check so
+    // queries spanning token boundaries still land on their literal text.
     if (!doc.haystack.includes(q)) continue
 
     const occurrences = findAllOccurrences(doc.contentText, q, maxHitsPerPost)
@@ -117,7 +224,6 @@ export function searchBlogDocs(
         matchIndex: 0,
         snippetHtml: buildSnippetHtml(baseText, idx, q, 36),
       })
-      if (hits.length >= maxHits) break
       continue
     }
 
@@ -129,8 +235,6 @@ export function searchBlogDocs(
       })
       if (hits.length >= maxHits) break
     }
-
-    if (hits.length >= maxHits) break
   }
 
   return hits

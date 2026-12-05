@@ -28,3 +28,13 @@ export const CINEMA_STILL_OBJECT_POSITIONS: Record<string, string> = {
 export function getCinemaStillObjectPosition(src: string) {
   return CINEMA_STILL_OBJECT_POSITIONS[src] ?? '50% 50%'
 }
+
+// Ring colours for the rating distribution. Kept next to the other movie
+// constants so the donut, the stats page and any future chart share them.
+export const MOVIE_RATING_COLORS: Record<number, string> = {
+  5: '#fbbf24',
+  4: '#fb923c',
+  3: '#f472b6',
+  2: '#a78bfa',
+  1: '#60a5fa',
+}

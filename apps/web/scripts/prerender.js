@@ -104,6 +104,7 @@ function getRoutes() {
     '/life',
     '/links',
     '/movies',
+    '/movies/stats',
     '/games',
     '/projects',
   ]
@@ -113,6 +114,8 @@ function getRoutes() {
     const files = collectPostMarkdownFiles(POSTS_DIR)
     files.forEach((filePath) => {
       const { data } = matter(fs.readFileSync(filePath, 'utf-8'))
+      // Draft posts (isDraft: true) are not prerendered.
+      if (data.isDraft === true) return
       routes.push(`/blog/${resolvePostSlug(filePath, data)}`)
     })
   }

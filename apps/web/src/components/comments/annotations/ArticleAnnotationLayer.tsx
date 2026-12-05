@@ -1,26 +1,33 @@
 import {
   useEffect,
-  useMemo,
   useRef,
   useState,
   type CSSProperties,
   type RefObject,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { FiEdit, FiMessageSquare, FiTrash2 } from 'react-icons/fi'
+import { FiEdit, FiMessageSquare } from 'react-icons/fi'
 import { useTranslation } from 'react-i18next'
-import { useAnnotations } from './AnnotationProvider'
+import { useAnnotations } from './AnnotationContext'
 import {
   anchorFromSelection,
-  loadLocalLines,
   renderAnnotationMarks,
   saveLocalLine,
   syncInlineChips,
   type TextAnchor,
 } from '@/lib/comments/textAnnotations'
 
-type Bubble = { anchor: TextAnchor; x: number; y: number; above: boolean; arrow: number }
-type Viewer = { id: string; x: number; y: number; above: boolean; arrow: number }
+/** Middle band of the viewport: a mark counts as "on screen" in here. */
+const VISIBLE_TOP = 0.24
+const VISIBLE_BOTTOM = 0.82
+
+type Bubble = {
+  anchor: TextAnchor
+  x: number
+  y: number
+  above: boolean
+  arrow: number
+}
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max)
@@ -61,10 +68,9 @@ export function ArticleAnnotationLayer({
     groups,
     refresh,
     addLocalLine,
-    deleteLine,
+    syncVisibleAnnotations,
   } = useAnnotations()
   const [bubble, setBubble] = useState<Bubble | null>(null)
-  const [viewer, setViewer] = useState<Viewer | null>(null)
   const groupsRef = useRef(groups)
   groupsRef.current = groups
 
@@ -77,9 +83,77 @@ export function ArticleAnnotationLayer({
     // The chip is a shortcut to posted comments, not to an empty draft.
     syncInlineChips(
       root,
-      groups.filter((group) => group.comments.length).map((group) => group.anchor)
+      groups
+        .filter((group) => group.comments.length)
+        .map((group) => group.anchor)
     )
   }, [contentRef, groups, refreshKey])
+
+  // Word-style tracking: report the highlighted lines crossing the middle band
+  // of the viewport, top to bottom. Scrolling is coalesced into one rAF read,
+  // and the same list is not re-reported (the provider also compares it).
+  useEffect(() => {
+    const root = contentRef.current
+    if (!root) return
+    const order = new Map(
+      groups.map((group, index) => [group.anchor.id, index] as const)
+    )
+    let frame = 0
+    let last = ''
+
+    const collect = () => {
+      frame = 0
+      const top = window.innerHeight * VISIBLE_TOP
+      const bottom = window.innerHeight * VISIBLE_BOTTOM
+      const seen = new Map<string, number>()
+      root.querySelectorAll<HTMLElement>('.annotation-mark').forEach((mark) => {
+        const rect = mark.getBoundingClientRect()
+        if (!rect.height && !rect.width) return
+        if (rect.bottom < top || rect.top > bottom) return
+        const ids = (mark.dataset.annotationIds ?? '')
+          .split(',')
+          .filter(Boolean)
+        for (const id of ids) {
+          const distance = Math.min(
+            Math.abs(rect.top - top),
+            Math.abs(rect.bottom - bottom)
+          )
+          const current = seen.get(id)
+          if (current === undefined || distance < current) {
+            seen.set(id, distance)
+          }
+        }
+      })
+      const ids = [...seen.keys()].sort(
+        (a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0)
+      )
+      const key = ids.join(',')
+      if (key === last) return
+      last = key
+      syncVisibleAnnotations(ids)
+    }
+
+    const schedule = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(collect)
+    }
+
+    collect()
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    // Late webfonts/images shift the article without a scroll event.
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(schedule)
+        : null
+    resizeObserver?.observe(root)
+    return () => {
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+      resizeObserver?.disconnect()
+      if (frame) window.cancelAnimationFrame(frame)
+    }
+  }, [contentRef, groups, refreshKey, syncVisibleAnnotations])
 
   useEffect(() => {
     const root = contentRef.current
@@ -111,7 +185,6 @@ export function ArticleAnnotationLayer({
         anchor,
         ...place(rect, 132, isMobileLayout()),
       })
-      setViewer(null)
     }
 
     const scheduleRead = (delay: number) => {
@@ -158,10 +231,7 @@ export function ArticleAnnotationLayer({
       if (!longPressed) setBubble(null)
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setBubble(null)
-        setViewer(null)
-      }
+      if (event.key === 'Escape') setBubble(null)
     }
     const onPointerDown = (event: PointerEvent) => {
       pointerDown = true
@@ -175,12 +245,10 @@ export function ArticleAnnotationLayer({
         return
       }
       setBubble(null)
-      setViewer(null)
     }
     const onScroll = () => {
       if (selectionTimer !== undefined) window.clearTimeout(selectionTimer)
       setBubble(null)
-      setViewer(null)
     }
 
     const onPointerUp = () => {
@@ -248,38 +316,22 @@ export function ArticleAnnotationLayer({
         closeComposer()
         return
       }
-      const id = (marker.getAttribute('data-annotation-ids') ??
-        marker.getAttribute('data-annotation-id') ?? '')
-        .split(',')[0]
+      const id = (
+        marker.getAttribute('data-annotation-ids') ??
+        marker.getAttribute('data-annotation-id') ??
+        ''
+      ).split(',')[0]
       if (!id) return
       const found = groupsRef.current.find((item) => item.anchor.id === id)
-      const isChip = marker.classList.contains('annotation-inline-chip')
-      if (found && (isChip || window.innerWidth < 1024)) {
-        // The little SVG chip is a direct shortcut into the comment panel; on a
-        // phone the dashed mark works the same way instead of showing the
-        // compact desktop viewer bubble.
-        setBubble(null)
-        setViewer(null)
-        openComposer(found.anchor, 'detail')
-        return
-      }
-      const rect = marker.getBoundingClientRect()
-      const canDeleteLine = loadLocalLines(commentPath).some(
-        (anchor) => anchor.id === id
-      )
-      closeComposer()
+      if (!found) return
+      // The whole dashed mark (and the little chip beside it) is a direct
+      // shortcut into the comment panel — no extra viewer bubble first.
       setBubble(null)
-      setViewer({ id, ...place(rect, canDeleteLine ? 132 : 66) })
+      openComposer(found.anchor, 'detail')
     }
     root.addEventListener('click', onClick)
     return () => root.removeEventListener('click', onClick)
-  }, [commentPath, contentRef, closeComposer, openComposer])
-
-  const group = viewer ? groupsRef.current.find((g) => g.anchor.id === viewer.id) : undefined
-  const localLineIds = useMemo(
-    () => new Set(loadLocalLines(commentPath).map((anchor) => anchor.id)),
-    [commentPath, groups, viewer]
-  )
+  }, [contentRef, closeComposer, openComposer])
 
   const openFromBubble = (target: TextAnchor) => {
     openComposer(target, isMobileLayout() ? 'quick' : 'detail')
@@ -333,65 +385,6 @@ export function ArticleAnnotationLayer({
             <FiMessageSquare aria-hidden="true" />
             <span>{t('annotation.comment', '评论')}</span>
           </button>
-        </div>
-      ) : null}
-
-      {viewer ? (
-        <div
-          role="presentation"
-          className="annotation-bubble annotation-viewer"
-          data-kind="view"
-          data-placement={viewer.above ? 'top' : 'bottom'}
-          data-single={
-            group && !localLineIds.has(group.anchor.id) ? 'true' : undefined
-          }
-          style={
-            {
-              left: viewer.x,
-              top: viewer.y,
-              '--annotation-arrow-left': `${viewer.arrow}px`,
-            } as CSSProperties
-          }
-          onMouseDown={(event) => event.stopPropagation()}
-        >
-          {group ? (
-            <>
-              <div className="annotation-viewer-actions">
-                <button
-                  type="button"
-                  className="annotation-bubble-action"
-                  aria-label={t('annotation.viewComments', '查看评论')}
-                  title={t('annotation.viewComments', '查看评论')}
-                  onClick={() => {
-                    openComposer(group.anchor)
-                    setViewer(null)
-                  }}
-                >
-                  <FiMessageSquare aria-hidden="true" />
-                  <span>{t('annotation.viewComments', '查看评论')}</span>
-                </button>
-                {localLineIds.has(group.anchor.id) ? (
-                  <button
-                    type="button"
-                    className="annotation-bubble-action annotation-bubble-danger"
-                    aria-label={t('annotation.deleteLine', '删除划线')}
-                    title={t('annotation.deleteLine', '删除划线')}
-                    onClick={() => {
-                      deleteLine(group.anchor.id)
-                      setViewer(null)
-                    }}
-                  >
-                    <FiTrash2 aria-hidden="true" />
-                    <span>{t('annotation.deleteLine', '删除划线')}</span>
-                  </button>
-                ) : null}
-              </div>
-            </>
-          ) : (
-            <p className="annotation-viewer-empty">
-              {t('annotation.missing', '原文已变更，暂时无法定位')}
-            </p>
-          )}
         </div>
       ) : null}
     </>,

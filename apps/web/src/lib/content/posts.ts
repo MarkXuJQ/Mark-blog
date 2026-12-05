@@ -15,6 +15,7 @@ export interface BlogPostSummary {
   wordCount?: number
   image?: string
   imageOverlay?: boolean
+  isDraft?: boolean
   movieSubjectId?: string
   tags?: string[]
   category?: string
@@ -81,6 +82,7 @@ function parsePost(path: string, module: MarkdownPost): BlogPost | null {
     summary: attributes.summary,
     image: typeof attributes.image === 'string' ? attributes.image : undefined,
     imageOverlay: attributes.imageOverlay === true,
+    isDraft: attributes.isDraft === true,
     content: html,
     tags: attributes.tags,
     category: attributes.category,
@@ -103,13 +105,20 @@ export function getAllPosts(language?: string): BlogPost[] {
 
   const folder = LANGUAGE_TO_FOLDER[normalizedLanguage]
 
-  const posts = Object.entries(markdownFiles)
+  let posts = Object.entries(markdownFiles)
     .filter(([path]) => resolveFolderFromPath(path) === folder)
     .map(([path, module]) => parsePost(path, module))
     .filter((post): post is BlogPost => Boolean(post))
 
   if (normalizedLanguage === 'zh') {
     posts.push(...getAllMovieReviewBlogPosts())
+  }
+
+  // In production builds drafts (isDraft) are stubbed out by the Vite plugin
+  // and must not be reachable; server-side filters for summaries also exclude
+  // them, but keep a client-side guard so no draft can ever render.
+  if (import.meta.env.PROD) {
+    posts = posts.filter((post) => !post.isDraft)
   }
 
   posts.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())

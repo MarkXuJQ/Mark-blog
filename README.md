@@ -60,6 +60,40 @@
    - `TMDB_API_KEY`：TMDB API Key（可选，作为 token 备选）
 5. 绑定自定义域名（推荐），确保评论与资源可正常访问
 
+### 影视页数据同步（豆瓣）
+
+影视页的「看过」片单来自 `content/movies/movie.csv`，年份 / 题材 / 地区等元信息来自
+`content/movies/movie-metadata.json`，两者都可以通过 [douban-cli](https://github.com/Marvae/douban-cli) 同步：
+
+```bash
+pnpm -F web movies:refresh     # 片单 + 元信息 + 评价，一次跑完
+pnpm -F web movies:sync        # 只拉看过片单，合并进 movie.csv
+pnpm -F web movies:metadata    # 只补年份、题材、地区、导演、片长等元信息
+pnpm -F web movies:sync:dry    # 只看差异，不写文件
+```
+
+同步是**手动触发**的：没有定时任务，构建也不会去抓取，只有你运行上面的命令时才会更新数据。
+
+首次使用需要登录（个人片单里可能包含「仅自己可见」的条目）：
+
+```bash
+npm i -g @marvae24/douban-cli
+douban login    # 需要在你自己的终端里运行，会读取浏览器里已登录的豆瓣
+douban whoami   # 确认登录状态
+```
+
+登录态**保存在本地 30 天**（douban-cli 的 `AUTH_CACHE_MAX_AGE_MS`），到期后重新跑一次
+`douban login` 即可；豆瓣服务端也可能提前吊销登录，届时同样需要重新登录。
+
+同步脚本的几个约定：
+
+- **合并而非覆盖**：`movie.csv` 里以 `删除` 开头的行是手动下架标记，同步不会把它们加回来；
+  导出里读不到的行（私密条目）也会原样保留，匿名运行不会让片单变少。
+- **请求克制**：豆瓣限流很紧，脚本默认每页间隔 1 秒、补元信息每条间隔 1.5 秒，
+  遇到限流就停下并保留已抓到的部分，下次运行从缓存继续。
+- **构建不依赖登录**：Vercel / CI 环境默认跳过同步，直接发布仓库里已提交的数据，
+  所以部署不需要任何豆瓣凭据。
+
 ## 使用声明
 
 - 允许在遵循本仓库许可证的前提下，使用本代码进行个人部署与学习。

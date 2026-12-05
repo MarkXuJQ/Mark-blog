@@ -12,10 +12,14 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import Avatar from 'boring-avatars'
-import { FiSmile, FiTrash2, FiX } from 'react-icons/fi'
+import { FiChevronRight, FiSmile, FiTrash2, FiX } from 'react-icons/fi'
 import { useTranslation } from 'react-i18next'
-import { useAnnotations } from './AnnotationProvider'
-import { buildAnnotationPayload } from '@/lib/comments/textAnnotations'
+import { useAnnotations } from './AnnotationContext'
+import {
+  buildAnnotationPayload,
+  loadLocalLines,
+  type AnnotationComment,
+} from '@/lib/comments/textAnnotations'
 import {
   AVATAR_COLORS,
   AVATAR_VARIANT,
@@ -55,8 +59,9 @@ function emotionValue(
   if (!url || !/^https?:\/\//i.test(url)) return ''
   // Markdown links break on unescaped parentheses (our own anchors have the
   // same issue), so encode them while leaving the rest of the CDN URL intact.
-  const safeUrl = url.replace(/[()\s]/g, (char) =>
-    `%${char.charCodeAt(0).toString(16).toUpperCase()}`
+  const safeUrl = url.replace(
+    /[()\s]/g,
+    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`
   )
   return `![${item.text || fallbackLabel}](${safeUrl})`
 }
@@ -118,6 +123,120 @@ function CommentAvatar({
   )
 }
 
+function CommentBody({ comment }: { comment: AnnotationComment }) {
+  if (comment.html) {
+    return (
+      <div
+        className="annotation-viewer-comment-body"
+        dangerouslySetInnerHTML={{ __html: comment.html }}
+      />
+    )
+  }
+  return (
+    <p>
+      {comment.linkText
+        ? comment.text.split(comment.linkText).join('').trim()
+        : comment.text}
+    </p>
+  )
+}
+
+/**
+ * One annotation comment (or one of its replies). Replies are folded behind a
+ * count button and, once opened, sit in an indented gray block — no quote of
+ * the parent comment is rendered here.
+ */
+function AnnotationCommentItem({
+  comment,
+  onDelete,
+  isReply = false,
+  depth = 0,
+}: {
+  comment: AnnotationComment
+  onDelete: (id: string) => Promise<void>
+  isReply?: boolean
+  depth?: number
+}) {
+  const { t } = useTranslation()
+  const [repliesOpen, setRepliesOpen] = useState(false)
+  const replyLabel = t('annotation.replies', '{{count}} 条回复', {
+    count: comment.replies.length,
+  })
+
+  return (
+    <div className={`annotation-viewer-comment${isReply ? 'is-reply' : ''}`}>
+      <div className="annotation-viewer-head">
+        <CommentAvatar
+          avatar={comment.avatar}
+          mailMd5={comment.mailMd5}
+          nick={comment.nick}
+        />
+        <div className="annotation-viewer-meta">
+          <span className="annotation-viewer-nick">{comment.nick}</span>
+          <span className="annotation-viewer-time">
+            {comment.relativeTime ??
+              new Date(comment.created).toLocaleDateString()}
+          </span>
+        </div>
+        {comment.isOwner ? (
+          <button
+            type="button"
+            className="annotation-comment-delete"
+            aria-label={t('annotation.deleteComment', '删除评论')}
+            onClick={() => {
+              if (
+                window.confirm(
+                  t('annotation.deleteCommentConfirm', '确认删除这条评论？')
+                )
+              ) {
+                void onDelete(comment.id)
+              }
+            }}
+          >
+            <FiTrash2 aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
+      <div className="annotation-viewer-body">
+        <CommentBody comment={comment} />
+      </div>
+      {comment.replies.length ? (
+        <div className="annotation-reply-area">
+          <button
+            type="button"
+            className="annotation-reply-toggle"
+            aria-expanded={repliesOpen}
+            aria-label={replyLabel}
+            onClick={() => setRepliesOpen((open) => !open)}
+          >
+            <FiChevronRight aria-hidden="true" />
+            <span>
+              {repliesOpen
+                ? t('annotation.collapseReplies', '收起回复')
+                : replyLabel}
+            </span>
+          </button>
+          {repliesOpen ? (
+            <div
+              className={`annotation-reply-list${depth > 0 ? 'is-nested' : ''}`}
+            >
+              {comment.replies.map((reply) => (
+                <AnnotationCommentItem
+                  key={reply.id}
+                  comment={reply}
+                  onDelete={onDelete}
+                  isReply
+                  depth={depth + 1}
+                />
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 /**
  * A small composer that writes into the SAME Twikoo comment stream as the
  * bottom section. Twikoo 2 only supports one mounted widget at a time, so this
@@ -142,6 +261,7 @@ export function AnnotationSidebar({
     onSaved,
     groups,
     deleteComment,
+    deleteLine,
   } = useAnnotations()
   const [isMobile, setIsMobile] = useState(false)
   const [hasIdentity, setHasIdentity] = useState(false)
@@ -188,7 +308,10 @@ export function AnnotationSidebar({
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(EMOTION_HEIGHT_KEY)
-      if (saved) setEmotionHeight(clampEmotionHeight(Number(saved) || DEFAULT_EMOTION_HEIGHT))
+      if (saved)
+        setEmotionHeight(
+          clampEmotionHeight(Number(saved) || DEFAULT_EMOTION_HEIGHT)
+        )
     } catch {
       // Storage may be blocked; the default height still works.
     }
@@ -200,7 +323,7 @@ export function AnnotationSidebar({
       if (!alive || !loaded) return
       setPack(loaded)
       setActiveGroup((current) =>
-        current && loaded[current] ? current : Object.keys(loaded)[0] ?? ''
+        current && loaded[current] ? current : (Object.keys(loaded)[0] ?? '')
       )
     })
     return () => {
@@ -256,7 +379,10 @@ export function AnnotationSidebar({
     const rect = trigger.getBoundingClientRect()
     const width = Math.min(300, window.innerWidth - 24)
     const height = Math.min(emotionHeight, window.innerHeight - 24)
-    const left = Math.min(Math.max(12, rect.left), window.innerWidth - width - 12)
+    const left = Math.min(
+      Math.max(12, rect.left),
+      window.innerWidth - width - 12
+    )
     const roomBelow = window.innerHeight - rect.bottom - 8
     const roomAbove = rect.top - 8
     const placement =
@@ -370,10 +496,20 @@ export function AnnotationSidebar({
   )
   const currentEmotions = activeGroup ? pack?.[activeGroup] : undefined
 
-  if (!draft) return <>{fallback}</>
+  if (!draft) {
+    // No draft: show only the plain right column (TOC / related posts).
+    // The annotation panel itself appears solely when the reader clicks a
+    // drawn line, a mark, or a bubble button — never as a persistent column.
+    return <>{fallback}</>
+  }
 
   const lineComments =
     groups.find((group) => group.anchor.id === draft.id)?.comments ?? []
+  // A line drawn locally can now be opened straight from the mark, so its
+  // delete action lives here instead of behind a separate viewer bubble.
+  const canDeleteLine = loadLocalLines(commentPath).some(
+    (anchor) => anchor.id === draft.id
+  )
 
   // Like the bottom Twikoo composer, the side input starts as a quiet gray
   // strip and only grows into an editor once it is clicked.
@@ -408,7 +544,9 @@ export function AnnotationSidebar({
     const meta = getTwikooUserMeta()
     if (!meta.nick.trim()) {
       setHasIdentity(false)
-      setError(t('annotation.identityRequired', '请先在下方评论区填写昵称后再评论。'))
+      setError(
+        t('annotation.identityRequired', '请先在下方评论区填写昵称后再评论。')
+      )
       return
     }
 
@@ -438,10 +576,7 @@ export function AnnotationSidebar({
   const emotionPanelHeight =
     typeof window === 'undefined'
       ? emotionHeight
-      : Math.min(
-          emotionHeight,
-          window.innerHeight - (isMobile ? 96 : 24)
-        )
+      : Math.min(emotionHeight, window.innerHeight - (isMobile ? 96 : 24))
 
   const emotionPanelBody = (
     <>
@@ -528,8 +663,8 @@ export function AnnotationSidebar({
               <div
                 ref={emotionPanelRef}
                 className={`annotation-emotion-panel annotation-emotion-panel-modal${
-                  resizingEmotion ? ' is-resizing' : ''
-                }${closing ? ' is-closing' : ''}`}
+                  resizingEmotion ? 'is-resizing' : ''
+                }${closing ? 'is-closing' : ''}`}
                 role="dialog"
                 aria-modal="true"
                 style={{ height: emotionPanelHeight }}
@@ -543,8 +678,8 @@ export function AnnotationSidebar({
             <div
               ref={emotionPanelRef}
               className={`annotation-emotion-panel${
-                resizingEmotion ? ' is-resizing' : ''
-              }${closing ? ' is-closing' : ''}`}
+                resizingEmotion ? 'is-resizing' : ''
+              }${closing ? 'is-closing' : ''}`}
               data-placement={emotionPosition.placement}
               style={{
                 left: emotionPosition.left,
@@ -560,11 +695,22 @@ export function AnnotationSidebar({
 
   const panel = (
     <div
-      className={`annotation-sidebar${closing ? ' is-closing' : ''}`}
+      className={`annotation-sidebar${closing ? 'is-closing' : ''}`}
       onAnimationEnd={handleExitEnd}
     >
       <div className="annotation-sidebar-header">
         <h3>{t('annotation.title', '划线评论')}</h3>
+        {canDeleteLine ? (
+          <button
+            type="button"
+            className="annotation-header-delete"
+            aria-label={t('annotation.deleteLine', '删除划线')}
+            title={t('annotation.deleteLine', '删除划线')}
+            onClick={() => deleteLine(draft.id)}
+          >
+            <FiTrash2 aria-hidden="true" />
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={closeComposer}
@@ -579,57 +725,11 @@ export function AnnotationSidebar({
           {lineComments.length ? (
             <div className="annotation-sidebar-comments">
               {lineComments.map((comment) => (
-                <div className="annotation-viewer-comment" key={comment.id}>
-                  <div className="annotation-viewer-head">
-                    <CommentAvatar
-                      avatar={comment.avatar}
-                      mailMd5={comment.mailMd5}
-                      nick={comment.nick}
-                    />
-                    <div className="annotation-viewer-meta">
-                      <span className="annotation-viewer-nick">{comment.nick}</span>
-                      <span className="annotation-viewer-time">
-                        {comment.relativeTime ??
-                          new Date(comment.created).toLocaleDateString()}
-                      </span>
-                    </div>
-                    {comment.isOwner ? (
-                      <button
-                        type="button"
-                        className="annotation-comment-delete"
-                        aria-label={t('annotation.deleteComment', '删除评论')}
-                        onClick={() => {
-                          if (
-                            window.confirm(
-                              t(
-                                'annotation.deleteCommentConfirm',
-                                '确认删除这条评论？'
-                              )
-                            )
-                          ) {
-                            void deleteComment(comment.id)
-                          }
-                        }}
-                      >
-                        <FiTrash2 aria-hidden="true" />
-                      </button>
-                    ) : null}
-                  </div>
-                  <div className="annotation-viewer-body">
-                    {comment.html ? (
-                      <div
-                        className="annotation-viewer-comment-body"
-                        dangerouslySetInnerHTML={{ __html: comment.html }}
-                      />
-                    ) : (
-                      <p>
-                        {comment.linkText
-                          ? comment.text.split(comment.linkText).join('').trim()
-                          : comment.text}
-                      </p>
-                    )}
-                  </div>
-                </div>
+                <AnnotationCommentItem
+                  key={comment.id}
+                  comment={comment}
+                  onDelete={deleteComment}
+                />
               ))}
             </div>
           ) : (
@@ -642,7 +742,7 @@ export function AnnotationSidebar({
         <section
           ref={composeCardRef}
           className={`annotation-sidebar-card annotation-sidebar-card-compose${
-            composerExpanded ? ' is-open' : ''
+            composerExpanded ? 'is-open' : ''
           }`}
         >
           {composerExpanded ? (
@@ -670,7 +770,9 @@ export function AnnotationSidebar({
                   maxLength={500}
                 />
 
-                {error ? <p className="annotation-form-error">{error}</p> : null}
+                {error ? (
+                  <p className="annotation-form-error">{error}</p>
+                ) : null}
 
                 <div className="annotation-form-actions">
                   <div className="annotation-emotion" ref={pickerRef}>
@@ -678,7 +780,7 @@ export function AnnotationSidebar({
                       ref={triggerRef}
                       type="button"
                       className={`annotation-emotion-trigger${
-                        emojiOpen ? ' is-open' : ''
+                        emojiOpen ? 'is-open' : ''
                       }`}
                       aria-label={t('annotation.emotion', '插入表情')}
                       title={t('annotation.emotion', '插入表情')}
@@ -735,7 +837,7 @@ export function AnnotationSidebar({
           <button
             ref={triggerRef}
             type="button"
-            className={`annotation-emotion-trigger${emojiOpen ? ' is-open' : ''}`}
+            className={`annotation-emotion-trigger${emojiOpen ? 'is-open' : ''}`}
             aria-label={t('annotation.emotion', '插入表情')}
             title={t('annotation.emotion', '插入表情')}
             aria-expanded={emojiOpen}
@@ -764,7 +866,7 @@ export function AnnotationSidebar({
       ? createPortal(
           <div
             className={`annotation-modal-backdrop${
-              closing ? ' is-closing' : ''
+              closing ? 'is-closing' : ''
             }`}
             onPointerDown={(event) => {
               if (event.target === event.currentTarget) closeComposer()
@@ -773,8 +875,8 @@ export function AnnotationSidebar({
             <div
               ref={quickRef}
               className={`annotation-modal${
-                showQuick ? ' annotation-modal-quick' : ''
-              }${closing ? ' is-closing' : ''}`}
+                showQuick ? 'annotation-modal-quick' : ''
+              }${closing ? 'is-closing' : ''}`}
               role="dialog"
               onAnimationEnd={handleExitEnd}
               aria-modal="true"

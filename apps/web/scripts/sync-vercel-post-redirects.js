@@ -29,23 +29,30 @@ function escapeVercelSourceSegment(value) {
 }
 
 function readPosts() {
-  const posts = collectPostMarkdownFiles(POSTS_DIR).map((filePath) => {
-    const fileSlug = path.basename(filePath, '.md')
-    const { data } = matter(fs.readFileSync(filePath, 'utf8'))
-    const canonicalSlug = normalizeString(data.slug) || fileSlug
-    const explicitAliases = Array.isArray(data.aliases)
-      ? Array.from(new Set(data.aliases.map(normalizeString).filter(Boolean)))
-      : []
+  const posts = collectPostMarkdownFiles(POSTS_DIR)
+    // Draft posts (isDraft: true) get no aliases/redirects and no canonical
+    // route, so they never appear in the Vercel redirect table.
+    .filter(
+      (filePath) =>
+        matter(fs.readFileSync(filePath, 'utf8')).data.isDraft !== true
+    )
+    .map((filePath) => {
+      const fileSlug = path.basename(filePath, '.md')
+      const { data } = matter(fs.readFileSync(filePath, 'utf8'))
+      const canonicalSlug = normalizeString(data.slug) || fileSlug
+      const explicitAliases = Array.isArray(data.aliases)
+        ? Array.from(new Set(data.aliases.map(normalizeString).filter(Boolean)))
+        : []
 
-    return {
-      filePath,
-      fileSlug,
-      canonicalSlug,
-      aliases: Array.from(new Set([fileSlug, ...explicitAliases])).filter(
-        (alias) => alias !== canonicalSlug
-      ),
-    }
-  })
+      return {
+        filePath,
+        fileSlug,
+        canonicalSlug,
+        aliases: Array.from(new Set([fileSlug, ...explicitAliases])).filter(
+          (alias) => alias !== canonicalSlug
+        ),
+      }
+    })
 
   const canonicalOwners = new Map()
   posts.forEach((post) => {

@@ -1,5 +1,48 @@
 [
   {
+    "id": "human-society-future-and-LLM-cn",
+    "slug": "human-society-future-and-LLM-cn",
+    "sourceSlug": "27.人性本善还是人性本恶",
+    "language": "zh",
+    "title": "人、社会、未来与大模型",
+    "date": "2026-12-03",
+    "summary": "在与同学讨论相关问题后，我提出“人性本生存”的理念，后续我们一致认同，在这里记录下。",
+    "wordCount": 472,
+    "imageOverlay": true,
+    "isDraft": true,
+    "aliases": [
+      "human-society-future-and-LLM"
+    ],
+    "tags": [
+      "Socity",
+      "AI",
+      "Education",
+      "meritocracy"
+    ],
+    "category": "essay"
+  },
+  {
+    "id": "why-is-downloaded-file-in-readOnly-mode-cn",
+    "slug": "why-is-downloaded-file-in-readOnly-mode-cn",
+    "sourceSlug": "26.下载文件后是只读模式是怎么回事儿？",
+    "language": "zh",
+    "title": "下载文件后是只读模式是怎么一回儿事？",
+    "date": "2026-11-30",
+    "summary": "408操作系统的文件系统部分涉及到了文件的类型，偶然一次下载文件发现是只读模式后，开启的一段简单的探索。",
+    "wordCount": 2191,
+    "imageOverlay": true,
+    "isDraft": true,
+    "aliases": [
+      "why-is-downloaded-file-in-readOnly-mode"
+    ],
+    "tags": [
+      "OS",
+      "408",
+      "File System"
+    ],
+    "category": "tech"
+  },
+  {
     "id": "future-of-liberal-arts-and-engineering-cn",
     "slug": "future-of-liberal-arts-and-engineering-cn",
     "sourceSlug": "25.3b1b视频有感",

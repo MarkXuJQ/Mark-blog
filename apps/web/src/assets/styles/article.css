@@ -477,21 +477,25 @@ html.dark .prose .md-task-checkbox:checked {
 .prose .md-table-block,
 .markdown-body .md-table-frame,
 .prose .md-table-frame {
-  --md-table-frame-bg: color-mix(in srgb, var(--surface-card) 97%, #f8fafc 3%);
-  --md-table-border: var(--border-color);
-  /* Opaque so the header band never lets rows show through. */
-  --md-table-head-bg: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--surface-card) 92%, var(--brand-400) 8%),
-    color-mix(in srgb, var(--surface-card) 96%, white 4%)
-  );
-  --md-table-row-bg: color-mix(
+  --md-table-frame-bg: var(--surface-card);
+  --md-table-border: color-mix(in srgb, var(--border-color) 82%, #94a3b8 18%);
+  /* A quiet brand-tinted band separates the header from the body rows — no
+     gradient, no competing first-column fill. */
+  --md-table-head-bg: color-mix(
     in srgb,
-    var(--surface-card) 94%,
-    var(--brand-400) 6%
+    var(--surface-card) 92%,
+    var(--brand-400) 8%
   );
+  --md-table-head-border: color-mix(
+    in srgb,
+    var(--brand-400) 46%,
+    var(--md-table-border)
+  );
+  /* Row hairline only — columns stay free of vertical rules so wide tables
+     read as one clean card instead of a spreadsheet grid. */
+  --md-table-divider: color-mix(in srgb, var(--article-muted) 16%, transparent);
   /* Footer bar that closes the box, a step darker than the table surface. */
-  --md-table-bar-bg: color-mix(in srgb, var(--surface-card) 90%, #94a3b8 10%);
+  --md-table-bar-bg: color-mix(in srgb, var(--surface-card) 94%, #94a3b8 6%);
 }
 
 .markdown-body .md-table-block,
@@ -532,8 +536,9 @@ html.dark .markdown-body .md-table-frame,
 html.dark .prose .md-table-frame {
   --md-table-frame-bg: #2a2e36;
   --md-table-border: #414852;
-  --md-table-head-bg: #343a43;
-  --md-table-row-bg: #2d323b;
+  --md-table-head-bg: #333a44;
+  --md-table-head-border: #5b6b7c;
+  --md-table-divider: #3a414b;
   --md-table-bar-bg: #23262d;
 }
 
@@ -602,12 +607,12 @@ html.dark .prose .md-table-frame {
   background: transparent;
   color: var(--article-muted);
   font-family: inherit;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.2;
   text-align: center;
   cursor: pointer;
-  opacity: 0.6;
+  opacity: 0.78;
   transition:
     opacity 150ms ease,
     background-color 150ms ease,
@@ -652,28 +657,66 @@ html.dark .prose .md-table-frame {
 .markdown-body .md-table thead th,
 .prose .md-table thead th {
   background: var(--md-table-head-bg);
-  border-bottom: 1px solid var(--md-table-border) !important;
+  border-bottom: 2px solid var(--md-table-head-border) !important;
+}
+
+/* No vertical rules between columns — the header band plus row hairlines
+   carry the structure, so wide tables read as one clean card. The label
+   column keeps a quiet hairline so a jam-packed row still finds its anchor. */
+.markdown-body .md-table thead th:first-child,
+.prose .md-table thead th:first-child,
+.markdown-body .md-table tbody td:first-child,
+.prose .md-table tbody td:first-child {
+  border-right: 1px solid var(--md-table-divider);
 }
 
 .markdown-body .md-table :where(th, td),
 .prose .md-table :where(th, td) {
   min-width: 0;
-  border-color: var(--md-table-border) !important;
-  padding: 0.72rem 0.86rem;
+  border-color: var(--md-table-divider) !important;
+  padding: 0.78rem 0.92rem;
   vertical-align: top;
-  line-height: 1.62;
+  line-height: 1.68;
 }
 
 .markdown-body .md-table th,
 .prose .md-table th {
   color: var(--article-heading);
-  font-weight: 760;
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
   white-space: nowrap;
 }
 
 .markdown-body .md-table td,
 .prose .md-table td {
   color: var(--article-text);
+  font-size: 0.93rem;
+}
+
+/* The label column anchors each row by weight alone — no tint, no zebra. */
+.markdown-body .md-table tbody td:first-child,
+.prose .md-table tbody td:first-child {
+  color: var(--article-heading);
+  font-weight: 600;
+}
+
+.markdown-body .md-table tbody td,
+.prose .md-table tbody td {
+  border-bottom: 1px solid var(--md-table-divider);
+}
+
+.markdown-body .md-table tbody tr:last-child td,
+.prose .md-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.markdown-body .md-table td code,
+.prose .md-table td code {
+  padding: 0.12em 0.4em;
+  border-color: color-mix(in srgb, var(--brand-400) 34%, transparent);
+  background: color-mix(in srgb, var(--surface-card) 90%, var(--brand-400) 10%);
+  color: var(--article-strong);
 }
 
 .markdown-body .md-table :where(th, td) > :first-child,
@@ -684,11 +727,6 @@ html.dark .prose .md-table-frame {
 .markdown-body .md-table :where(th, td) > :last-child,
 .prose .md-table :where(th, td) > :last-child {
   margin-bottom: 0;
-}
-
-.markdown-body .md-table tbody tr:nth-child(even),
-.prose .md-table tbody tr:nth-child(even) {
-  background: var(--md-table-row-bg);
 }
 
 .simple-reading .markdown-body .md-table-frame {
@@ -735,6 +773,10 @@ html.dark .prose .md-table-frame {
 
 .simple-reading .markdown-body .md-table thead th {
   border-bottom: 1px solid var(--article-heading) !important;
+}
+
+.simple-reading .markdown-body .md-table tbody td:first-child {
+  background: transparent;
 }
 
 .simple-reading .markdown-body .md-table-footer {

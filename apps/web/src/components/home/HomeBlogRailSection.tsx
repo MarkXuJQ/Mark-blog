@@ -22,15 +22,17 @@ type LifeRailPost = {
   city?: string
 }
 type LifeRecord = {
-    id: string
-    title: string
-    date: string
-    images?: Array<string | { src: string }>
-    meta?: string
-    city?: string
+  id: string
+  title: string
+  date: string
+  images?: Array<string | { src: string }>
+  meta?: string
+  city?: string
 }
-const lifeFiles = import.meta.glob<{ default?: LifeRecord[] } | LifeRecord[]
->('@content/life/*.json', { eager: true })
+const lifeFiles = import.meta.glob<{ default?: LifeRecord[] } | LifeRecord[]>(
+  '@content/life/*.json',
+  { eager: true }
+)
 
 function getLifeRecords(module: { default?: LifeRecord[] } | LifeRecord[]) {
   return Array.isArray(module) ? module : (module.default ?? [])
@@ -95,7 +97,10 @@ export function HomeBlogRailSection({
   }, [shouldReduceMotion])
 
   const locale = i18n.language?.startsWith('zh') ? 'zh-CN' : 'en-US'
-  const allPosts = useMemo(() => getAllPostSummaries(i18n.language), [i18n.language])
+  const allPosts = useMemo(
+    () => getAllPostSummaries(i18n.language),
+    [i18n.language]
+  )
   const lifePosts = useMemo<LifeRailPost[]>(
     () =>
       Object.values(lifeFiles)
@@ -185,7 +190,7 @@ export function HomeBlogRailSection({
                 <div data-home-reveal="blog-header" className="space-y-3">
                   <div className="h-px w-14 bg-black/12 dark:bg-white/16" />
                   <div className="flex items-center gap-2 sm:gap-4">
-                    <h2 className="heading-display whitespace-nowrap text-[clamp(1.2rem,5.6vw,2.6rem)] leading-none font-medium tracking-[0.04em] text-black/88 sm:tracking-[0.08em] dark:text-white/90">
+                    <h2 className="heading-display text-[clamp(1.2rem,5.6vw,2.6rem)] leading-none font-medium tracking-[0.04em] whitespace-nowrap text-black/88 sm:tracking-[0.08em] dark:text-white/90">
                       {locale === 'zh-CN' ? '本站内容' : 'Site Content'}
                     </h2>
                     <div
@@ -203,43 +208,43 @@ export function HomeBlogRailSection({
                     </div>
                   </div>
                 </div>
-                <p className="shrink-0 whitespace-nowrap text-right text-[0.54rem] leading-relaxed tracking-normal text-black/50 sm:text-xs sm:tracking-wide dark:text-white/50">
+                <p className="shrink-0 text-right text-[0.54rem] leading-relaxed tracking-normal whitespace-nowrap text-black/50 sm:text-xs sm:tracking-wide dark:text-white/50">
                   {locale === 'zh-CN' ? (
                     <>
-                      <strong className="font-round font-semibold text-black/80 tabular-nums text-[1.05rem] leading-none dark:text-white/80 sm:text-xl">
+                      <strong className="font-round text-[1.05rem] leading-none font-semibold text-black/80 tabular-nums sm:text-xl dark:text-white/80">
                         {allPosts.length}
                       </strong>{' '}
                       篇博客{' '}
-                      <strong className="font-round font-semibold text-black/80 tabular-nums text-[1.05rem] leading-none dark:text-white/80 sm:text-xl">
+                      <strong className="font-round text-[1.05rem] leading-none font-semibold text-black/80 tabular-nums sm:text-xl dark:text-white/80">
                         {formatWordCount(totalWordCount, locale)}
                       </strong>{' '}
                       字
                       <br />
-                      <strong className="font-round font-semibold text-black/80 tabular-nums text-[1.05rem] leading-none dark:text-white/80 sm:text-xl">
+                      <strong className="font-round text-[1.05rem] leading-none font-semibold text-black/80 tabular-nums sm:text-xl dark:text-white/80">
                         {lifeStats.postCount}
                       </strong>{' '}
                       篇随笔{' '}
-                      <strong className="font-round font-semibold text-black/80 tabular-nums text-[1.05rem] leading-none dark:text-white/80 sm:text-xl">
+                      <strong className="font-round text-[1.05rem] leading-none font-semibold text-black/80 tabular-nums sm:text-xl dark:text-white/80">
                         {lifeStats.photoCount}
                       </strong>{' '}
                       张照片
                     </>
                   ) : (
                     <>
-                      <strong className="font-round font-semibold text-black/80 tabular-nums text-[1.05rem] leading-none dark:text-white/80 sm:text-xl">
+                      <strong className="font-round text-[1.05rem] leading-none font-semibold text-black/80 tabular-nums sm:text-xl dark:text-white/80">
                         {allPosts.length}
                       </strong>{' '}
                       blog posts ·{' '}
-                      <strong className="font-round font-semibold text-black/80 tabular-nums text-[1.05rem] leading-none dark:text-white/80 sm:text-xl">
+                      <strong className="font-round text-[1.05rem] leading-none font-semibold text-black/80 tabular-nums sm:text-xl dark:text-white/80">
                         {formatWordCount(totalWordCount, locale)}
                       </strong>{' '}
                       words
                       <br />
-                      <strong className="font-round font-semibold text-black/80 tabular-nums text-[1.05rem] leading-none dark:text-white/80 sm:text-xl">
+                      <strong className="font-round text-[1.05rem] leading-none font-semibold text-black/80 tabular-nums sm:text-xl dark:text-white/80">
                         {lifeStats.postCount}
                       </strong>{' '}
                       life notes ·{' '}
-                      <strong className="font-round font-semibold text-black/80 tabular-nums text-[1.05rem] leading-none dark:text-white/80 sm:text-xl">
+                      <strong className="font-round text-[1.05rem] leading-none font-semibold text-black/80 tabular-nums sm:text-xl dark:text-white/80">
                         {lifeStats.photoCount}
                       </strong>{' '}
                       photos
@@ -316,25 +321,24 @@ function BlogRailRow({
   }>
   railKey: 'blog' | 'life'
 }) {
-  const [viewportRef, emblaApi] = useEmblaCarousel(
-    {
-      align: (viewSize) => {
-        // Keep the two rows visibly staggered: the LTR blog row starts near
-        // the left edge, while the RTL life row starts near the right edge.
-        // The inset stays deliberately small on phone-sized viewports.
-        return Math.min(Math.max(viewSize * 0.035, 10), 48)
-      },
-      loop: true,
-      containScroll: false,
-      skipSnaps: true,
-      direction: reverse ? 'rtl' : 'ltr',
-    }
-  )
+  const [viewportRef, emblaApi] = useEmblaCarousel({
+    align: (viewSize) => {
+      // Keep the two rows visibly staggered: the LTR blog row starts near
+      // the left edge, while the RTL life row starts near the right edge.
+      // The inset stays deliberately small on phone-sized viewports.
+      return Math.min(Math.max(viewSize * 0.035, 10), 48)
+    },
+    loop: true,
+    containScroll: false,
+    skipSnaps: true,
+    direction: reverse ? 'rtl' : 'ltr',
+  })
 
   useEffect(() => {
-    railApisRef.current[railKey] = emblaApi ?? null
+    const apis = railApisRef.current
+    apis[railKey] = emblaApi ?? null
     return () => {
-      railApisRef.current[railKey] = null
+      apis[railKey] = null
     }
   }, [emblaApi, railApisRef, railKey])
 
@@ -426,7 +430,9 @@ function BlogRailItem({
                 className="h-4 w-4 shrink-0 object-contain text-white/80"
               />
             ) : null}
-            <span className="truncate">{post.city ?? 'Location not noted'}</span>
+            <span className="truncate">
+              {post.city ?? 'Location not noted'}
+            </span>
           </div>
         ) : null}
       </div>

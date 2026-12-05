@@ -428,6 +428,24 @@
   display: none;
 }
 
+/* Rich layout gives the panel its own white surface so it reads as a card
+   against the article. Simple/clean keep the current surface-less look. */
+@media (min-width: 1024px) {
+  html[data-layout-mode='rich'] .annotation-sidebar {
+    box-sizing: border-box;
+    padding: 0.75rem;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 1rem;
+    background: #ffffff;
+    box-shadow: 0 10px 28px -24px rgba(15, 23, 42, 0.34);
+  }
+
+  html.dark[data-layout-mode='rich'] .annotation-sidebar {
+    border-color: rgba(71, 85, 105, 0.6);
+    background: #17191c;
+  }
+}
+
 .annotation-sidebar-stack {
   display: flex;
   flex-direction: column;
@@ -535,6 +553,15 @@
   background: rgba(255, 89, 65, 0.1);
 }
 
+.annotation-sidebar-header .annotation-header-delete {
+  margin-left: auto;
+}
+
+.annotation-sidebar-header .annotation-header-delete:hover {
+  color: #dc2626;
+  background: rgba(220, 38, 38, 0.08);
+}
+
 .annotation-comment-delete {
   display: inline-flex;
   align-items: center;
@@ -572,6 +599,131 @@
 
 .annotation-viewer-comment-body p + p {
   margin-top: 0.35rem;
+}
+
+/* Replies sit under their own comment, indented inside a soft gray tile.
+   Only the reply's own words are shown here — no quote of the parent. */
+.annotation-reply-area {
+  margin: 0.5rem 0 0 2.4rem;
+}
+
+.annotation-reply-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgba(100, 116, 139, 0.9);
+  font-size: 0.72rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.annotation-reply-toggle:hover {
+  color: #ff5941;
+}
+
+.dark .annotation-reply-toggle {
+  color: #9aa4b2;
+}
+
+.dark .annotation-reply-toggle:hover {
+  color: #ff9b88;
+}
+
+.annotation-reply-toggle svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  transition: transform 0.2s ease;
+}
+
+.annotation-reply-toggle[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+
+/* The main comment tile is the only surface. Replies sit directly on it,
+   indented — no second gray box, no nested background at any depth. */
+.annotation-reply-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.45rem;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.dark .annotation-reply-list {
+  background: transparent;
+}
+
+.annotation-viewer-comment.is-reply {
+  padding: 0.2rem 0.15rem;
+  border-radius: 0;
+  background: transparent;
+}
+
+.dark .annotation-viewer-comment.is-reply {
+  background: transparent;
+}
+
+.annotation-viewer-comment.is-reply:hover,
+.dark .annotation-viewer-comment.is-reply:hover {
+  background: transparent;
+  transform: none;
+}
+
+.annotation-viewer-comment.is-reply + .annotation-viewer-comment.is-reply {
+  border-top: 0;
+}
+
+.annotation-viewer-comment.is-reply .annotation-viewer-avatar {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.annotation-viewer-comment.is-reply .annotation-viewer-body {
+  margin-left: 0;
+}
+
+.annotation-viewer-comment.is-reply .annotation-viewer-nick {
+  font-size: 0.74rem;
+}
+
+.annotation-viewer-comment.is-reply .annotation-viewer-time {
+  font-size: 0.62rem;
+}
+
+.annotation-viewer-comment.is-reply p {
+  font-size: 0.78rem;
+}
+
+.annotation-viewer-comment.is-reply .annotation-comment-delete svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.annotation-viewer-comment.is-reply .annotation-reply-area {
+  margin-left: 1rem;
+}
+
+/* A reply to a reply only needs the indent — no second gray tile or color. */
+.annotation-reply-list.is-nested {
+  margin-top: 0.3rem;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.dark .annotation-reply-list.is-nested {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .annotation-reply-toggle svg {
+    transition: none;
+  }
 }
 
 .annotation-emotion-img {

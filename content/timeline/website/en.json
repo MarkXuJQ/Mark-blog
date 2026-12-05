@@ -1,5 +1,42 @@
 [
   {
+    "date": "2026-12-04",
+    "title": "Three Reading Modes and Refined Inline Comments",
+    "description": "Reading now has three states — Rich, Simple, and Borderless — with a rebuilt desktop switcher and a new chrome-free layout; mobile keeps two modes; inline comments now thread replies and feel more direct.",
+    "categories": [
+      {
+        "title": "Reading modes",
+        "items": [
+          {
+            "id": "site-update-20261204-1",
+            "content": "Added a Borderless reading mode that strips card chrome (backgrounds, borders, shadows) so only the content hierarchy remains; the desktop switcher became a draggable rubber tab that opens a floating card with preview thumbnails for all three layouts, and remembers its position.",
+            "date": "2026-12-04"
+          },
+          {
+            "id": "site-update-20261204-2",
+            "content": "Mobile now offers only Rich and Simple; the bottom drawer trigger dodges the footer via the library-built IntersectionObserver with a spring animation, feeling snappier while scrolling.",
+            "date": "2026-12-04"
+          }
+        ]
+      },
+      {
+        "title": "Inline comments",
+        "items": [
+          {
+            "id": "site-update-20261204-3",
+            "content": "Replies are attached to their parent highlight via Twikoo's pid, folded behind an N-replies button, and show only their own words with no repeated quote of the parent; the bottom list keeps quotes on main annotations only.",
+            "date": "2026-12-04"
+          },
+          {
+            "id": "site-update-20261204-4",
+            "content": "Clicking a dashed mark opens the comment panel directly with no preview bubble in between; scrolling tracks which highlights are on screen so the panel auto-dismisses only once they all leave the viewport.",
+            "date": "2026-12-04"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "date": "2026-11-30",
     "title": "Article Component Overhaul, Inline Comments, and the Archive Tag Cloud",
     "description": "Overhauled the article component UI and interaction logic, tightening visuals and behavior; added inline highlight comments and the archive tag cloud, and refreshed the movie page layout.",

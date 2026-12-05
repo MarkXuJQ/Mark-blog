@@ -1,3 +1,5 @@
+import { escapeHtml } from '@/lib/escapeHtml'
+
 /** Fired when the mounted Twikoo widget's visible comment set changes. */
 export const TWIKOO_COMMENTS_CHANGED_EVENT = 'blog:twikoo-comments-changed'
 
@@ -307,11 +309,11 @@ export function installTwikooStyleGuard(): void {
       root.remove()
       return
     }
-    root.querySelectorAll<HTMLLinkElement>('link[rel~="stylesheet"]').forEach(
-      (link) => {
+    root
+      .querySelectorAll<HTMLLinkElement>('link[rel~="stylesheet"]')
+      .forEach((link) => {
         if (isTwikooPrismTheme(link)) link.remove()
-      }
-    )
+      })
   }
 
   prune(document)
@@ -424,8 +426,7 @@ export function preloadTwikooScript() {
   })
 }
 
-export const TWIKOO_ENV_ID_FALLBACK =
-  'https://comments.markxu.icu/api/twikoo'
+export const TWIKOO_ENV_ID_FALLBACK = 'https://comments.markxu.icu/api/twikoo'
 
 /** Resolved Twikoo env id (a CloudBase id or a self-hosted function URL). */
 export function getTwikooEnvId(): string {
@@ -444,6 +445,12 @@ export interface TwikooCommentRecord {
   comment: string
   created: number
   replies?: TwikooCommentRecord[]
+  /** Present on replies: the top-level comment this thread belongs to. */
+  pid?: string
+  /** Present on replies: the comment being replied to directly. */
+  rid?: string
+  /** Nickname shown in Twikoo's own "回复 @user" prefix. */
+  ruser?: string
   /** True when the current visitor's token owns this comment. */
   isOwner?: boolean
 }
@@ -540,13 +547,6 @@ export function saveTwikooUserMeta(meta: TwikooUserMeta): void {
     // Private browsing can block storage; the comment still gets submitted.
   }
 }
-
-const escapeHtml = (value: string) =>
-  value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
 
 /**
  * Post a comment straight to Twikoo's own backend.
@@ -672,7 +672,8 @@ export async function getTwikooCommentsByPath(
     }),
     credentials: 'omit',
   })
-  if (!response.ok) throw new Error(`Twikoo COMMENT_GET failed: ${response.status}`)
+  if (!response.ok)
+    throw new Error(`Twikoo COMMENT_GET failed: ${response.status}`)
   const raw = (await response.json()) as {
     code?: number
     data?: TwikooCommentRecord[]

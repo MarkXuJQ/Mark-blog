@@ -232,6 +232,26 @@ html[data-simple-reading]
   font-family: inherit !important;
 }
 
+/* Clean layout: the rich content stays exactly as it is, but the card chrome
+   (background, border and shadow) is removed from blog surfaces. */
+html[data-layout-mode='clean'] [data-blog-surface='card'] {
+  background-color: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+html[data-layout-mode='clean']
+  #main-content
+  :where(header, footer, [class*='border-b'], [class*='border-t']),
+html[data-layout-mode='clean']
+  aside
+  :where([class*='border-b'], [class*='border-t']) {
+  border-color: transparent !important;
+}
+
 .no-heading-letter-spacing {
   letter-spacing: normal !important;
 }

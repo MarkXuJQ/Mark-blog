@@ -83,6 +83,8 @@ const escapeHtmlAttribute = (value) =>
 const regularPosts = files.map((filePath) => {
   const content = fs.readFileSync(filePath, 'utf-8')
   const { data, content: markdownContent } = matter(content)
+  // Draft posts (isDraft: true) are excluded from RSS feeds.
+  if (data.isDraft === true) return null
   const slug = resolvePostSlug(filePath, data)
   const language = resolveLanguageFromPath(filePath)
 
@@ -132,7 +134,7 @@ const regularPosts = files.map((filePath) => {
         }
       : undefined,
   }
-})
+}).filter(Boolean)
 
 const reviewFiles = fs.existsSync(MOVIE_REVIEWS_DIR)
   ? collectMarkdownFiles(MOVIE_REVIEWS_DIR)

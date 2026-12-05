@@ -218,6 +218,29 @@ export function ArchiveWidget() {
   )
 }
 
+// --- Quick links shown above site stats when the left sidebar is hidden ---
+export function QuickLinksWidget() {
+  const { t, i18n } = useTranslation()
+  const label = i18n.language?.startsWith('zh') ? '朋友们' : 'Friends'
+
+  return (
+    <Card as="aside" className={cn(styles.widgetCard, 'p-3 sm:p-4')}>
+      <div className={styles.quickLinkRow}>
+        <Link to="/archive" className={styles.quickLinkHeader}>
+          <Layers size={18} className="text-blue-500" />
+          <h3 className={styles.widgetTitle}>
+            {t('blog.sidebar.archive.title')}
+          </h3>
+        </Link>
+        <Link to="/links" className={styles.quickLinkHeader}>
+          <RiLinksLine size={18} className="text-blue-500" />
+          <h3 className={styles.widgetTitle}>{label}</h3>
+        </Link>
+      </div>
+    </Card>
+  )
+}
+
 // --- Combined Left Sidebar Widget ---
 export function LeftSidebarWidget() {
   return (
@@ -233,6 +256,7 @@ export function LeftSidebarWidget() {
 // --- Stats Widget ---
 interface StatsWidgetProps {
   posts: BlogPostSummary[]
+  compact?: boolean
 }
 
 type RunningTimeDisplay = 'days' | 'calendar'
@@ -360,7 +384,7 @@ function formatRelativeUpdate(
   )
 }
 
-export function StatsWidget({ posts }: StatsWidgetProps) {
+export function StatsWidget({ posts, compact = false }: StatsWidgetProps) {
   const { i18n, t } = useTranslation()
   const locale = i18n.language?.startsWith('zh') ? 'zh-CN' : 'en-US'
   const isZh = locale === 'zh-CN'
@@ -428,14 +452,23 @@ export function StatsWidget({ posts }: StatsWidgetProps) {
   })()
 
   return (
-    <Card as="aside" className={styles.widgetCard}>
-      <div className={styles.widgetHeader}>
+    <Card
+      as="aside"
+      className={cn(styles.widgetCard, compact && 'p-3 sm:p-4')}
+    >
+      <div className={cn(styles.widgetHeader, compact && 'mb-2 pb-2')}>
         <Activity size={20} className="text-green-500" />
         <h3 className={styles.widgetTitle}>{t('blog.sidebar.stats.title')}</h3>
       </div>
 
-      <div className={styles.statsGrid}>
+      <div
+        className={cn(
+          styles.statsGrid,
+          compact && styles.statsGridCompact
+        )}
+      >
         <StatItem
+          compact={compact}
           icon={<Clock size={16} />}
           label={t('blog.sidebar.stats.runningTime')}
           value={runningTimeValue}
@@ -447,16 +480,19 @@ export function StatsWidget({ posts }: StatsWidgetProps) {
           ariaLabel={`${t('blog.sidebar.stats.runningTime')}: ${runningTimeValue}. ${t('blog.sidebar.stats.toggleRunningTime')}`}
         />
         <StatItem
+          compact={compact}
           icon={<FileText size={16} />}
           label={t('blog.sidebar.stats.articleCount')}
           value={totalPosts}
         />
         <StatItem
+          compact={compact}
           icon={<LuWholeWord size={16} />}
           label={t('blog.sidebar.stats.wordCount')}
           value={totalWordsValue}
         />
         <StatItem
+          compact={compact}
           icon={<LuHammer size={16} />}
           label={t('blog.sidebar.stats.lastUpdate')}
           value={lastUpdatedString}
@@ -472,19 +508,36 @@ function StatItem({
   value,
   onClick,
   ariaLabel,
+  compact,
 }: {
   icon: React.ReactNode
   label: string
   value: string | number
   onClick?: () => void
   ariaLabel?: string
+  compact: boolean
 }) {
   const content = (
     <>
-      <div className={styles.statIconWrapper}>{icon}</div>
-      <div className={styles.statContent}>
-        <span className={styles.statValue}>{value}</span>
-        <span className={styles.statLabel}>{label}</span>
+      <div
+        className={cn(
+          styles.statIconWrapper,
+          compact && styles.statIconWrapperCompact
+        )}
+      >
+        {icon}
+      </div>
+      <div
+        className={cn(styles.statContent, compact && styles.statContentCompact)}
+      >
+        <span className={cn(styles.statValue, compact && styles.statValueCompact)}>
+          {value}
+        </span>
+        <span
+          className={cn(styles.statLabel, compact && styles.statLabelCompact)}
+        >
+          {label}
+        </span>
       </div>
     </>
   )
@@ -493,7 +546,11 @@ function StatItem({
     return (
       <button
         type="button"
-        className={cn(styles.statItem, styles.statItemInteractive)}
+        className={cn(
+          styles.statItem,
+          compact && styles.statItemCompact,
+          styles.statItemInteractive
+        )}
         aria-label={ariaLabel ?? label}
         onClick={onClick}
       >
@@ -502,7 +559,11 @@ function StatItem({
     )
   }
 
-  return <div className={styles.statItem}>{content}</div>
+  return (
+    <div className={cn(styles.statItem, compact && styles.statItemCompact)}>
+      {content}
+    </div>
+  )
 }
 
 const styles = {
@@ -532,16 +593,24 @@ const styles = {
   widgetHeader:
     'mb-4 flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-slate-800',
   widgetHeaderLast: 'mb-4 flex items-center gap-2 pb-3',
+  quickLinkRow: 'grid grid-cols-2 gap-2',
+  quickLinkHeader: 'flex min-w-0 items-center gap-1.5',
   widgetTitle: 'font-medium text-slate-800 dark:text-slate-100',
 
   // Stats
   statsGrid: 'grid grid-cols-1 gap-4',
+  statsGridCompact: 'grid-cols-2 gap-x-2 gap-y-3',
   statItem: 'flex items-center gap-3',
+  statItemCompact: 'gap-2',
   statItemInteractive:
     'w-full cursor-pointer p-0 text-left transition-colors hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900 dark:hover:text-blue-400',
   statIconWrapper:
     'flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400',
+  statIconWrapperCompact: 'h-7 w-7 shrink-0',
   statContent: 'flex flex-col',
+  statContentCompact: 'min-w-0',
   statValue: 'font-bold text-slate-800 dark:text-slate-100',
+  statValueCompact: 'text-sm',
   statLabel: 'text-xs text-slate-500 dark:text-slate-400',
+  statLabelCompact: 'text-[11px] leading-tight',
 }

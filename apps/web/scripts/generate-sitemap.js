@@ -3,6 +3,7 @@ import path from 'node:path'
 import process from 'node:process'
 import matter from 'gray-matter'
 import { fileURLToPath } from 'node:url'
+import { SitemapStream, streamToPromise } from 'sitemap'
 import {
   collectMarkdownFiles,
   collectPostMarkdownFiles,
@@ -30,20 +31,24 @@ if (!fs.existsSync(POSTS_DIR)) {
 
 const files = collectPostMarkdownFiles(POSTS_DIR)
 
-const allPosts = files.map((filePath) => {
-  const content = fs.readFileSync(filePath, 'utf-8')
-  const { data } = matter(content)
-  const slug = resolvePostSlug(filePath, data)
+const allPosts = files
+  .map((filePath) => {
+    const content = fs.readFileSync(filePath, 'utf-8')
+    const { data } = matter(content)
+    // Draft posts (isDraft: true) are excluded from the sitemap.
+    if (data.isDraft === true) return null
+    const slug = resolvePostSlug(filePath, data)
 
-  return {
-    slug,
-    date: data.date
-      ? new Date(data.date).toISOString()
-      : new Date().toISOString(),
-    updated: data.updated ? new Date(data.updated).toISOString() : null,
-    title: data.title || slug,
-  }
-})
+    return {
+      slug,
+      date: data.date
+        ? new Date(data.date).toISOString()
+        : new Date().toISOString(),
+      updated: data.updated ? new Date(data.updated).toISOString() : null,
+      title: data.title || slug,
+    }
+  })
+  .filter(Boolean)
 
 const postsBySlug = new Map()
 allPosts.forEach((post) => {
@@ -92,79 +97,45 @@ const reviewPages = reviewFiles
 
 console.log(`Found ${reviewPages.length} movie review pages.`)
 
-const sitemapContent = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>${DOMAIN}/</loc>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>${DOMAIN}/blog</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>${DOMAIN}/timeline</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>${DOMAIN}/archive</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>${DOMAIN}/about</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>${DOMAIN}/life</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>${DOMAIN}/movies</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>${DOMAIN}/games</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>${DOMAIN}/projects</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>${DOMAIN}/lab/fingerblock/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-${posts
-  .map(
-    (post) => `  <url>
-    <loc>${DOMAIN}/blog/${encodeURIComponent(post.slug)}</loc>
-    <lastmod>${(post.updated || post.date).split('T')[0]}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>`
-  )
-  .join('\n')}
-${reviewPages
-  .map(
-    (review) => `  <url>
-    <loc>${DOMAIN}/movies/reviews/${encodeURIComponent(review.slug)}</loc>
-    ${review.updated ? `<lastmod>${review.updated.split('T')[0]}</lastmod>` : ''}
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>`
-  )
-  .join('\n')}
-</urlset>`
+const staticUrls = [
+  { url: '/', changefreq: 'daily', priority: 1.0 },
+  { url: '/blog', changefreq: 'daily', priority: 0.8 },
+  { url: '/timeline', changefreq: 'weekly', priority: 0.8 },
+  { url: '/archive', changefreq: 'weekly', priority: 0.7 },
+  { url: '/about', changefreq: 'monthly', priority: 0.6 },
+  { url: '/life', changefreq: 'weekly', priority: 0.6 },
+  { url: '/movies', changefreq: 'weekly', priority: 0.6 },
+  { url: '/games', changefreq: 'weekly', priority: 0.6 },
+  { url: '/projects', changefreq: 'monthly', priority: 0.7 },
+  { url: '/lab/fingerblock/', changefreq: 'monthly', priority: 0.7 },
+]
+
+const sitemapStream = new SitemapStream({
+  hostname: DOMAIN,
+  lastmodDateOnly: true,
+})
+for (const url of staticUrls) sitemapStream.write(url)
+
+for (const post of posts) {
+  sitemapStream.write({
+    url: `/blog/${encodeURIComponent(post.slug)}`,
+    lastmod: (post.updated || post.date).split('T')[0],
+    changefreq: 'weekly',
+    priority: 0.6,
+  })
+}
+
+for (const review of reviewPages) {
+  sitemapStream.write({
+    url: `/movies/reviews/${encodeURIComponent(review.slug)}`,
+    lastmod: review.updated ? review.updated.split('T')[0] : undefined,
+    changefreq: 'monthly',
+    priority: 0.5,
+  })
+}
+
+sitemapStream.end()
+const sitemapContent = (await streamToPromise(sitemapStream)).toString()
 
 const sitemapPath = path.join(PUBLIC_DIR, 'sitemap.xml')
 fs.writeFileSync(sitemapPath, sitemapContent)

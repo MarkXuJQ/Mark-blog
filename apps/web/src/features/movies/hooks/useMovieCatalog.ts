@@ -1,11 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import movieCsvRaw from '@content/movies/movie.csv?raw'
 import movieOverridesRaw from '@content/movies/movie-overrides.json'
-import { buildCsvMovies } from '@/lib/movies/movieCsv'
-import { SHELF_ITEMS_PER_PAGE, toDateKey } from '@/lib/movies/movieUtils'
-import type { MovieFilter, MovieOverride } from '@/lib/movies/movieTypes'
+import movieMetadataRaw from '@content/movies/movie-metadata.json'
+import { buildCsvMovies } from '@/features/movies/lib/movieCsv'
+import {
+  SHELF_ITEMS_PER_PAGE,
+  toDateKey,
+} from '@/features/movies/lib/movieUtils'
+import type {
+  MovieFilter,
+  MovieMetadataFile,
+  MovieOverride,
+} from '@/features/movies/lib/movieTypes'
 
 const movieOverrides = movieOverridesRaw as Record<string, MovieOverride>
+const movieMetadata = (movieMetadataRaw as MovieMetadataFile).movies ?? {}
 
 export function useMovieCatalog() {
   const [keyword, setKeyword] = useState('')
@@ -16,7 +25,7 @@ export function useMovieCatalog() {
   const listRef = useRef<HTMLDivElement | null>(null)
 
   const movieItems = useMemo(
-    () => buildCsvMovies(movieCsvRaw, movieOverrides),
+    () => buildCsvMovies(movieCsvRaw, movieOverrides, movieMetadata),
     []
   )
   const filteredMovies = useMemo(() => {

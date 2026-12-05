@@ -40,7 +40,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { useReducedMotion } from 'framer-motion'
 import { Swiper, SwiperSlide } from 'swiper/react'
-import { Autoplay } from 'swiper/modules'
+import { Autoplay, FreeMode } from 'swiper/modules'
 import 'swiper/css'
 import { Seo } from '@/app/seo/Seo'
 import { GameShelf, type GameShelfItem } from '@/components/games/GameShelf'
@@ -189,7 +189,25 @@ const STEAM_API_URL = `/api/steam?v=${encodeURIComponent(
 async function fetchSteamDashboard() {
   // The query param changes whenever the snapshot is regenerated, so Chrome
   // and the edge can cache normally without pinning an old payload.
-  const response = await fetch(STEAM_API_URL)
+  const controller = new AbortController()
+  const timeout = window.setTimeout(() => controller.abort(), 8000)
+
+  let response: Response
+  try {
+    response = await fetch(STEAM_API_URL, { signal: controller.signal })
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new SteamDashboardError({
+        status: 0,
+        code: 'STEAM_NETWORK_ERROR',
+        message: 'Steam request timed out',
+      })
+    }
+    throw error
+  } finally {
+    window.clearTimeout(timeout)
+  }
+
   const payload = await response.json().catch(() => null)
 
   if (!response.ok) {
@@ -609,12 +627,13 @@ function HighlightRail({ cards }: { cards: ReactNode[] }) {
   return (
     <div className="relative">
       <Swiper
-        modules={[Autoplay]}
+        modules={[Autoplay, FreeMode]}
         slidesPerView="auto"
         spaceBetween={12}
         loop={cards.length > 1}
         loopAdditionalSlides={3}
         speed={14000}
+        freeMode={{ enabled: true, sticky: false, momentum: false }}
         threshold={6}
         preventClicks={false}
         preventClicksPropagation={false}
@@ -633,6 +652,13 @@ function HighlightRail({ cards }: { cards: ReactNode[] }) {
             '--swiper-wrapper-transition-timing-function': 'linear',
           } as CSSProperties
         }
+        onTouchEnd={(swiperInstance) => {
+          if (shouldReduceMotion) return
+          // FreeMode pauses autoplay while the finger is down. Resume from the
+          // current offset instead of start()/slideNext(), which would snap
+          // to the next slide and feel like a teleport.
+          window.setTimeout(() => swiperInstance.autoplay?.resume(), 0)
+        }}
       >
         {[...cards, ...cards].map((card, index) => (
           <SwiperSlide key={index} className="!w-auto">
@@ -1369,11 +1395,27 @@ export function Games() {
 
       <div className="overflow-x-hidden">
         <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:py-10">
+          {status !== 'error' ? <LoadingCat persistent hideOnContent /> : null}
+
           {status === 'loading' ? (
-            <>
-              <div className="min-h-[65vh]" aria-hidden="true" />
-              <LoadingCat persistent />
-            </>
+            <div
+              className="min-h-[65vh] rounded-[30px] border border-slate-200/70 bg-white/60 p-5 dark:border-white/5 dark:bg-white/[0.02]"
+              aria-hidden="true"
+            >
+              <div className="h-20 w-20 rounded-[22px] bg-slate-100 sm:h-24 sm:w-24 dark:bg-white/5" />
+              <div className="mt-4 flex gap-3">
+                <div className="h-3 w-32 rounded-full bg-slate-100 dark:bg-white/5" />
+                <div className="h-3 w-20 rounded-full bg-slate-100 dark:bg-white/5" />
+              </div>
+              <div className="mt-8 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {[0, 1, 2, 3].map((index) => (
+                  <div
+                    key={index}
+                    className="h-20 rounded-[18px] bg-slate-100 dark:bg-white/5"
+                  />
+                ))}
+              </div>
+            </div>
           ) : null}
 
           {status === 'ready' && dashboard ? (

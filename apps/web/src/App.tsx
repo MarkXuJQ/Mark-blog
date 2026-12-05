@@ -47,10 +47,17 @@ const Life = createPreloadableComponent(() =>
   import('./pages/Life').then((module) => module.Life)
 )
 const Movies = createPreloadableComponent(() =>
-  import('./pages/Movies').then((module) => module.Movies)
+  import('./features/movies/pages/Movies').then((module) => module.Movies)
+)
+const MovieStats = createPreloadableComponent(() =>
+  import('./features/movies/pages/MovieStats').then(
+    (module) => module.MovieStats
+  )
 )
 const MovieReviewPost = createPreloadableComponent(() =>
-  import('./pages/MovieReviewPost').then((module) => module.MovieReviewPost)
+  import('./features/movies/pages/MovieReviewPost').then(
+    (module) => module.MovieReviewPost
+  )
 )
 const Games = createPreloadableComponent(() =>
   import('./pages/Games').then((module) => module.Games)
@@ -85,6 +92,7 @@ export async function preloadCurrentRoute(pathname: string) {
     if (normalizedPathname === '/about') return [About]
     if (normalizedPathname === '/life') return [LightboxProvider, Life]
     if (normalizedPathname === '/movies') return [Movies]
+    if (normalizedPathname === '/movies/stats') return [MovieStats]
     if (normalizedPathname.startsWith('/movies/reviews/')) {
       return [LightboxProvider, MovieReviewPost]
     }
@@ -253,6 +261,14 @@ function App() {
               element={
                 <LazyRoute>
                   <Movies />
+                </LazyRoute>
+              }
+            />
+            <Route
+              path="movies/stats"
+              element={
+                <LazyRoute>
+                  <MovieStats />
                 </LazyRoute>
               }
             />

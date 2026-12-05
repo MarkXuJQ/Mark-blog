@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Clapperboard, Star } from 'lucide-react'
-import { RiDoubanLine, RiMovie2Line } from 'react-icons/ri'
 import { cn } from '@/lib/classNames'
+import { RiDoubanLine, RiMovie2Line } from 'react-icons/ri'
 
 interface MovieStatsPanelProps {
   watchCount: number
@@ -13,6 +13,11 @@ interface MovieStatsPanelProps {
   onSelectRating: (rating: number | null) => void
 }
 
+/**
+ * The sidebar card: the headline count and the rating distribution bars, which
+ * double as a filter. Deeper analysis lives in MovieInsightsPanel below and on
+ * /movies/stats.
+ */
 export function MovieStatsPanel({
   watchCount,
   ratings,
@@ -27,6 +32,11 @@ export function MovieStatsPanel({
     () => ratings.filter((rating): rating is number => rating !== null),
     [ratings]
   )
+
+  const averageRating =
+    ratedValues.length > 0
+      ? ratedValues.reduce((sum, value) => sum + value, 0) / ratedValues.length
+      : null
 
   const ratingDistribution = useMemo(() => {
     const distribution = [5, 4, 3, 2, 1].map((rating) => ({
@@ -49,13 +59,21 @@ export function MovieStatsPanel({
       >
         <Clapperboard size={17} strokeWidth={1.9} />
       </div>
+
       <div className="space-y-6">
         <div className="border-b border-slate-200/80 pr-11 pb-5 dark:border-[#2b2f36]">
           <div className="text-[0.68rem] font-medium tracking-[0.22em] text-slate-500 uppercase dark:text-slate-400">
             {t('movies.stats.watchedCount')}
           </div>
-          <div className="mt-3 text-5xl leading-none font-semibold tracking-[-0.04em] text-slate-950 dark:text-slate-50">
-            {watchCount}
+          <div className="mt-3 flex items-baseline gap-2">
+            <span className="text-5xl leading-none font-semibold tracking-[-0.04em] text-slate-950 tabular-nums dark:text-slate-50">
+              {watchCount}
+            </span>
+            {averageRating ? (
+              <span className="text-[11px] text-slate-400 tabular-nums dark:text-slate-500">
+                {t('movies.stats.averageLabel')} {averageRating.toFixed(2)}
+              </span>
+            ) : null}
           </div>
         </div>
 

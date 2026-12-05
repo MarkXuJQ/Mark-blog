@@ -32,6 +32,7 @@ imageOverlay: true
 - `category` 当前常用值为 `Experience`、`tech`、`essay`、`share` 和 `project`。
 - `image` 是列表卡片和分享信息使用的封面图。
 - `imageOverlay` 可选，设为 `true` 时会在博客文章详情页的封面背景上添加黑色半透明遮罩，适合背景较浅、需要突出标题文字的封面。
+- `isDraft` 可选，设为 `true` 的文章是草稿：本地开发（`pnpm -F web dev`）可以正常浏览，但所有生产产物都会排除——构建不打包正文、不上 RSS / sitemap / 预渲染路由，也不会产生 Vercel 301 重定向，列表、归档、首页、搜索和相关文章里都不会出现。发布时删除该字段或改为 `false` 即可。
 
 ## 首页精选博客
 
