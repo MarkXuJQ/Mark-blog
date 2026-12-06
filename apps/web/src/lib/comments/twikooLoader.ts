@@ -462,15 +462,114 @@ export interface TwikooConfig {
   [key: string]: unknown
 }
 
+/** The key Twikoo's own client stores the visitor's anonymous identity under. */
+const TWIKOO_ACCESS_TOKEN_KEY = 'twikoo-access-token'
+
+/** Read the anonymous identity token Twikoo's own client would send. */
+export function getTwikooAccessToken(): string | null {
+  if (typeof window === 'undefined') return null
+  try {
+    return window.localStorage.getItem(TWIKOO_ACCESS_TOKEN_KEY)
+  } catch {
+    // Private browsing can block storage; the request still goes out tokenless.
+    return null
+  }
+}
+
+function saveTwikooAccessToken(token: string): void {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(TWIKOO_ACCESS_TOKEN_KEY, token)
+  } catch {
+    // Storage can be blocked; the in-flight request itself is unaffected.
+  }
+}
+
+/**
+ * Keep the identity the backend hands back for a tokenless request.
+ *
+ * Twikoo mints a random `accessToken` for any request that arrives without one
+ * and echoes it in the response body; its own client stores that value on every
+ * call. The direct fetches in this module bypass the client, so a visitor whose
+ * first interaction is one of them (say the annotation composer, while the
+ * bottom widget has not mounted yet) used to drop the token: the comment was
+ * stored against a `uid` that visitor could never present again, so their own
+ * pending-review comment stayed invisible to them and could not be deleted.
+ *
+ * @param response Parsed backend response.
+ * @param sentToken The token this request carried, if any.
+ */
+function rememberTwikooAccessToken(
+  response: unknown,
+  sentToken: string | null
+): void {
+  if (!response || typeof response !== 'object') return
+  const { accessToken, result } = response as {
+    accessToken?: unknown
+    result?: { accessToken?: unknown }
+  }
+  const token = accessToken ?? result?.accessToken
+  if (typeof token !== 'string' || !token) return
+  // Never clobber a newer identity (e.g. an admin login) with a token minted
+  // from a request that raced ahead of it — the visitor would lose ownership of
+  // whatever was just posted under the newer one.
+  const current = getTwikooAccessToken()
+  if (current && current !== sentToken) return
+  saveTwikooAccessToken(token)
+}
+
+let accessTokenRequest: Promise<void> | null = null
+
+/**
+ * Make sure the visitor has an identity token before talking to the backend.
+ *
+ * Twikoo signs a NEW identity for every tokenless request. Several callers can
+ * start at once (the widget's config read, the annotation panel's comment
+ * read), and whoever landed last would win the localStorage slot — so a
+ * comment could be submitted under one identity and then be orphaned by
+ * another. Single-flight this so every caller shares one token.
+ */
+async function ensureTwikooAccessToken(envId: string): Promise<void> {
+  if (getTwikooAccessToken()) return
+  if (accessTokenRequest) return accessTokenRequest
+  accessTokenRequest = (async () => {
+    try {
+      const response = await fetch(envId, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event: 'GET_CONFIG', envId }),
+        credentials: 'omit',
+      })
+      if (!response.ok) return
+      rememberTwikooAccessToken(await response.json(), null)
+    } catch {
+      // Best effort: the caller degrades to a tokenless request.
+    } finally {
+      accessTokenRequest = null
+    }
+  })()
+  return accessTokenRequest
+}
+
 /** Read Twikoo's own config (e.g. whether this visitor is logged in as admin). */
 export async function getTwikooConfig(): Promise<TwikooConfig> {
   const envId = getTwikooEnvId()
   if (!/^https?:\/\//i.test(envId) || typeof window === 'undefined') return {}
   try {
+    // Sign in first: a tokenless GET_CONFIG would otherwise mint a competing
+    // identity and race the caller's own reads and writes.
+    await ensureTwikooAccessToken(envId)
+    const sentToken = getTwikooAccessToken()
     const response = await fetch(envId, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ event: 'GET_CONFIG', envId }),
+      // Send the visitor's token so the backend reuses that identity instead of
+      // signing a fresh one (which also makes `IS_ADMIN` answer truthfully).
+      body: JSON.stringify({
+        event: 'GET_CONFIG',
+        envId,
+        accessToken: sentToken,
+      }),
       credentials: 'omit',
     })
     if (!response.ok) return {}
@@ -478,6 +577,7 @@ export async function getTwikooConfig(): Promise<TwikooConfig> {
       config?: TwikooConfig
       result?: { config?: TwikooConfig }
     }
+    rememberTwikooAccessToken(raw, sentToken)
     return raw.result?.config ?? raw.config ?? {}
   } catch {
     return {}
@@ -488,12 +588,9 @@ export async function getTwikooConfig(): Promise<TwikooConfig> {
 export async function deleteTwikooComment(id: string): Promise<void> {
   const envId = getTwikooEnvId()
   if (!/^https?:\/\//i.test(envId) || typeof window === 'undefined') return
-  let token: string | null = null
-  try {
-    token = window.localStorage.getItem('twikoo-access-token')
-  } catch {
-    // Token-less requests will be rejected by the backend, which is fine.
-  }
+  // A token-less request would let the backend sign a fresh identity, whose
+  // ownership check can never match this comment.
+  const token = getTwikooAccessToken()
   const response = await fetch(envId, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -571,19 +668,19 @@ export async function submitCommentToPath(
   if (!/^https?:\/\//i.test(envId) || typeof window === 'undefined') {
     throw new Error('Inline comments require a self-hosted Twikoo endpoint')
   }
-  let token: string | null = null
-  try {
-    token = window.localStorage.getItem('twikoo-access-token')
-  } catch {
-    // Anonymous submit is fine without a token.
-  }
+  // Reuse the visitor's existing identity, and keep whatever the backend hands
+  // back when there was none yet: Twikoo stores a comment under the request's
+  // `accessToken`, so dropping it would orphan a pending-review comment from
+  // the very visitor who wrote it.
+  await ensureTwikooAccessToken(envId)
+  const sentToken = getTwikooAccessToken()
   const response = await fetch(envId, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       event: 'COMMENT_SUBMIT',
       envId,
-      accessToken: token,
+      accessToken: sentToken,
       url: path,
       href: window.location.href,
       title: document.title,
@@ -607,6 +704,7 @@ export async function submitCommentToPath(
   }
   const result = raw.result ?? raw
   if (result.code) throw new Error(result.message || '评论提交失败')
+  rememberTwikooAccessToken(raw, sentToken)
 }
 
 /**
@@ -652,12 +750,11 @@ export async function getTwikooCommentsByPath(
   const envId = getTwikooEnvId()
   // CloudBase env ids need the SDK; this site uses a self-hosted HTTP function.
   if (!/^https?:\/\//i.test(envId) || typeof window === 'undefined') return []
-  let token: string | null = null
-  try {
-    token = window.localStorage.getItem('twikoo-access-token')
-  } catch {
-    // Storage can be blocked; reading comments does not require a token.
-  }
+  // Reading comments works anonymously, but a token-less request makes the
+  // backend mint a NEW identity and echo it back. Sign in first, so the caller's
+  // own pending-review comments stay attributed to the same visitor.
+  await ensureTwikooAccessToken(envId)
+  const token = getTwikooAccessToken()
   const response = await fetch(envId, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -679,6 +776,7 @@ export async function getTwikooCommentsByPath(
     data?: TwikooCommentRecord[]
     result?: { code?: number; data?: TwikooCommentRecord[] }
   }
+  rememberTwikooAccessToken(raw, token)
   const result = raw.result ?? raw
   if (result.code) throw new Error('Twikoo COMMENT_GET returned an error')
   const comments = Array.isArray(result.data) ? result.data : []

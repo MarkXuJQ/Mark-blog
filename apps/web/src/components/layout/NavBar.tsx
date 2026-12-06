@@ -359,7 +359,11 @@ const styles = {
     container: 'relative',
     button: (isActive: boolean, isOpen: boolean) =>
       cn(
-        'flex cursor-pointer items-center gap-1 transition-colors',
+        // The floating navbar already signals state via weight + the rotating
+        // chevron, so the browser's default focus ring only ever flashed as a
+        // stray box (Radix returns focus to this trigger whenever the menu
+        // closes). Suppress the native outline here and nowhere else.
+        'flex cursor-pointer items-center gap-1 outline-none transition-colors',
         isActive || isOpen
           ? 'font-bold text-slate-900 dark:text-slate-100'
           : 'font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
@@ -371,7 +375,7 @@ const styles = {
         'flex min-w-0 items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors',
         isActive
           ? 'bg-slate-100 text-slate-900 dark:bg-[#23262c] dark:text-slate-100'
-          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-[#23262c] dark:hover:text-slate-200'
+          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 data-[highlighted]:bg-slate-50 data-[highlighted]:text-slate-900 dark:text-slate-400 dark:hover:bg-[#23262c] dark:hover:text-slate-200 dark:data-[highlighted]:bg-[#23262c] dark:data-[highlighted]:text-slate-200'
       ),
     icon: 'h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500',
   },
