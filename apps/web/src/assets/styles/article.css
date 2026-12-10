@@ -1685,3 +1685,69 @@ html.light .md-code-frame {
     width: 2.55rem;
   }
 }
+/* Inline emotions (表情包) — the `:pack/name:` syntax in article Markdown.
+
+   Without these rules a 24px sticker is treated as a photo: `.prose :where(img)`
+   adds `margin: 2em` (splitting the sentence) and
+   `.markdown-body > p > img:only-child` switches a lone image to
+   `display: block`. The selectors here are deliberately specific enough to win
+   over both, including the `:only-child` case. */
+.markdown-body img.article-inline-emotion,
+.prose img.article-inline-emotion,
+.markdown-body p > img.article-inline-emotion:only-child,
+.prose p > img.article-inline-emotion:only-child {
+  display: inline-block;
+  width: auto;
+  /* Sized in `lh` (the element's computed line-height) so the sticker is
+     expressed in reading lines rather than pixels: 1.5 lines is 42px at the
+     article's 28px line-height, and it tracks the font size automatically
+     instead of drifting out of proportion on other screen sizes. */
+  height: var(--article-emotion-size, 1.5lh);
+  /* `bottom` aligns the sticker's lower edge with the bottom of the line box,
+     so it grows *upwards only* and the text it sits beside stays on the same
+     optical baseline. `baseline` (the default) would push the image up by its
+     descender gap — measured as 42px of image inside a 50px line box, leaving
+     an 8px gap below the image. `bottom` keeps the box at exactly the sticker
+     height with no gap, which is what "底部与行平行" means. */
+  vertical-align: bottom;
+  max-width: 100%;
+  margin: 0 0.1em;
+  padding: 0;
+  border-radius: 0.25em;
+  background: transparent;
+  box-shadow: none;
+  cursor: default;
+  object-fit: contain;
+  /* A sticker is decoration, not content: never let it stretch a flex parent. */
+  flex: 0 0 auto;
+}
+
+/* A paragraph holding a tall sticker needs breathing room above it: the line
+   box grows upward from the text baseline, so without this the sticker would
+   sit flush against the previous paragraph. The sticker shares its baseline
+   with the text, so the space below already comes from the line itself and
+   needs no extra margin. */
+.prose p:has(> img.article-inline-emotion),
+.markdown-body p:has(> img.article-inline-emotion) {
+  margin-block-start: 0.85em;
+}
+
+/* No narrow-screen override: the article line-height is 28px at every
+   breakpoint, so 1.5lh is 42px on a phone just as on a desktop and the sticker
+   keeps the same proportion to the text. */
+
+/* A sticker that fails to load collapses instead of leaving a broken-image
+   glyph and its alt text stranded mid-sentence. `display: none` also removes it
+   from the accessible text, which is what "自动忽略" means for a decoration;
+   the surrounding sentence still reads correctly. */
+/* The `:only-child` variants repeat here on purpose: a lone sticker in its own
+   paragraph is matched by `.prose p > img.article-inline-emotion:only-child`
+   above, which is one class more specific than the plain form. Without these
+   higher-specificity selectors the `display: none` below would lose and the
+   broken sticker would stay visible (verified in a real browser). */
+.markdown-body img.article-inline-emotion[data-emotion-failed='true'],
+.prose img.article-inline-emotion[data-emotion-failed='true'],
+.markdown-body p > img.article-inline-emotion[data-emotion-failed='true']:only-child,
+.prose p > img.article-inline-emotion[data-emotion-failed='true']:only-child {
+  display: none;
+}

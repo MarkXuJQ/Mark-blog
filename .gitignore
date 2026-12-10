@@ -78,6 +78,27 @@ PLAN.md
 .cache
 .parcel-cache
 
+# Generated site output (feeds, sitemap, robots).
+#
+# These are rebuilt on every deploy by `pnpm run build:vercel` (generate-sitemap
+# and generate-rss), so committing them meant every build dirtied the working
+# tree and CI could produce diffs nobody reviewed. They still live under
+# public/ because Vercel serves that directory directly, and because the feed
+# generator reads the hand-written atom.xsl from there — so only the generated
+# files are ignored, not the directory.
+#
+# Deliberately NOT ignored:
+#   src/data/{post,photo-route,lost-friends}-summaries.json
+#   content/games/steam-library*.json
+# Those are imported by source modules (or read by api/steam.js at runtime) and
+# several of them are not produced by the `dev` script, so a fresh clone would
+# fail to start without them.
+apps/web/public/feeds/*/atom.xml
+apps/web/public/feeds/*/feed.json
+apps/web/public/feeds/*/index.html
+apps/web/public/sitemap.xml
+apps/web/public/robots.txt
+
 # Next.js build output
 .next
 out

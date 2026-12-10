@@ -1,3 +1,5 @@
+import { stripInlineEmotionTokens } from './inlineEmotions.js'
+
 const HAN_CHARACTER_PATTERN = /\p{Script=Han}/gu
 const ENGLISH_WORD_PATTERN = /[A-Za-z]+(?:['-][A-Za-z]+)*/g
 
@@ -22,7 +24,9 @@ export function estimateReadingTimeFromWordCount(wordCount) {
 }
 
 export function normalizeCountableText(input) {
-  return stripMarkdownSyntax(stripHtmlSyntax(String(input || '')))
+  // Drop `:pack/name:` tokens first: a sticker is decoration, so it must not
+  // inflate the word count or leak into a plain-text index as a fake word.
+  return stripMarkdownSyntax(stripHtmlSyntax(stripInlineEmotionTokens(String(input || ''))))
     .replace(/https?:\/\/[^\s)]+/gi, ' ')
     .replace(/mailto:[^\s)]+/gi, ' ')
     .replace(/\b[\w.-]+@[\w.-]+\.[A-Za-z]{2,}\b/g, ' ')

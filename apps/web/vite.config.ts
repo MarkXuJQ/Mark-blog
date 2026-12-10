@@ -11,6 +11,11 @@ import markdownItTexmath from 'markdown-it-texmath'
 import fs from 'node:fs'
 import path from 'path'
 import { pathToFileURL } from 'node:url'
+import {
+  buildInlineEmotionIndex,
+  markdownItInlineEmotions,
+  type OwoPackGroup,
+} from './src/lib/content/inlineEmotions.js'
 
 const TABLE_WIDTHS_PATTERN = /^<!--\s*table-widths\s*:\s*([\s\S]*?)\s*-->$/i
 
@@ -186,6 +191,18 @@ function markdownItTaskLists(md: MarkdownIt) {
   })
 }
 
+// Inline emotions (表情包) reuse the OwO pack the comment box already ships, so
+// a sticker is identical in a comment and in an article. The pack is read at
+// config time and baked into the Markdown renderer: 766 sticker URLs are far
+// cheaper as a build-time table than as a runtime fetch on every article view.
+const emotionPacks = JSON.parse(
+  fs.readFileSync(
+    path.resolve(__dirname, './public/emotions/owo.json'),
+    'utf8'
+  )
+) as Record<string, OwoPackGroup>
+const inlineEmotionIndex = buildInlineEmotionIndex(emotionPacks)
+
 const markdownIt = new MarkdownIt({ html: true })
   .use(markdownItTexmath, {
     engine: katex,
@@ -196,6 +213,7 @@ const markdownIt = new MarkdownIt({ html: true })
   })
   .use(markdownItArticleTables)
   .use(markdownItTaskLists)
+  .use((md) => markdownItInlineEmotions(md, inlineEmotionIndex))
 
 function vercelApiDevPlugin(): Plugin {
   const apiHandlers = {
@@ -346,6 +364,56 @@ function draftPostStubPlugin(): Plugin {
   }
 }
 
+/**
+ * Per-chunk size budget.
+ *
+ * `build.chunkSizeWarningLimit` is a single global number, so raising it just
+ * far enough to accommodate the sanctioned maplibre bundle would also silence
+ * the warning for every other chunk. This plugin keeps the check honest:
+ * every JS chunk must stay within the project's 1000 kB budget, and only the
+ * maplibre chunk may exceed it. The exemption is bound to a specific name, so
+ * an accidental merge into that file still fails the build instead of slipping
+ * through as a warning.
+ */
+const CHUNK_BUDGET_BYTES = 1_000_000
+const MAPLIBRE_BUDGET_BYTES = 1_100_000
+
+function verifyChunkBudgetPlugin(): Plugin {
+  return {
+    name: 'verify-chunk-budget',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const violations: string[] = []
+
+      for (const [fileName, output] of Object.entries(bundle)) {
+        if (output.type !== 'chunk' || !fileName.endsWith('.js')) continue
+
+        const isMaplibre =
+          fileName.includes('maplibre') || output.name === 'vendor-maplibre'
+        const budget = isMaplibre ? MAPLIBRE_BUDGET_BYTES : CHUNK_BUDGET_BYTES
+
+        if (output.code.length > budget) {
+          violations.push(
+            `${fileName} is ${(output.code.length / 1000).toFixed(0)} kB ` +
+              `(budget ${(budget / 1000).toFixed(0)} kB)`
+          )
+        }
+      }
+
+      if (violations.length > 0) {
+        this.error(
+          `Chunk size budget exceeded:\n${violations
+            .map((violation) => `  - ${violation}`)
+            .join('\n')}\n` +
+            'Code-split the offender with a dynamic import(), or raise its ' +
+            'budget deliberately in verifyChunkBudgetPlugin.'
+        )
+      }
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
@@ -353,6 +421,7 @@ export default defineConfig({
     tailwindcss(),
     markdown({ mode: [Mode.HTML, Mode.TOC], markdownIt }),
     draftPostStubPlugin(),
+    verifyChunkBudgetPlugin(),
     vercelApiDevPlugin(),
     prerenderedRoutePreviewPlugin(),
   ],
@@ -368,7 +437,13 @@ export default defineConfig({
   },
   build: {
     target: 'es2015',
-    chunkSizeWarningLimit: 1000,
+    // maplibre-gl 以单文件 UMD 形式发布（dist/maplibre-gl.js 约 1 MB，gzip 后约 270 kB），
+    // Rollup 无法再把它拆小，压缩也无法再压掉多少。
+    // 关键在于它只被文章里的照片路线图动态 import（photoRouteRuntime），
+    // 从不进入首屏或任何路由的初始 chunk。
+    // 因此这里把警告线提到刚好越过它，并由下面的 verifyChunkBudget 插件
+    // 对每个 chunk 单独设预算：已知的、刻意的大文件放行，真正的体积回归则直接失败。
+    chunkSizeWarningLimit: 1100,
     rollupOptions: {
       output: {
         manualChunks(id) {
@@ -388,6 +463,10 @@ export default defineConfig({
           if (id.includes('/node_modules/yet-another-react-lightbox/')) {
             return 'vendor-lightbox'
           }
+
+          // 地图库体积巨大且只服务于文章里的照片路线图，单独成块，
+          // 让它不会与任何一个路由的代码合并成更大的首屏 chunk。
+          if (id.includes('/node_modules/maplibre-gl/')) return 'vendor-maplibre'
         },
       },
     },

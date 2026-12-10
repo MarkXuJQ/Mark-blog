@@ -195,6 +195,11 @@
       "permanent": true
     },
     {
+      "source": "/blog/28.考研前夕",
+      "destination": "/blog/notes-before-postgraduate-entrance-exam-cn",
+      "permanent": true
+    },
+    {
       "source": "/blog/3.My-first-blog",
       "destination": "/blog/first-blog-post-en",
       "permanent": true
@@ -277,6 +282,11 @@
     {
       "source": "/blog/guangzhou-travel-notes",
       "destination": "/blog/guangzhou-trip-notes-en",
+      "permanent": true
+    },
+    {
+      "source": "/blog/notes-before-postgraduate-entrance-exam",
+      "destination": "/blog/notes-before-postgraduate-entrance-exam-cn",
       "permanent": true
     }
   ],
