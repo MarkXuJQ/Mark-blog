@@ -6,6 +6,10 @@ import MarkdownIt from 'markdown-it'
 import { fileURLToPath } from 'node:url'
 import { Feed } from 'feed'
 import { normalizeCountableText } from '../src/lib/content/readingTime.js'
+import {
+  buildInlineEmotionIndex,
+  markdownItInlineEmotions,
+} from '../src/lib/content/inlineEmotions.js'
 import { collectMarkdownFiles, collectPostMarkdownFiles } from './post-files.js'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -33,7 +37,17 @@ const DIST_FEEDS_DIR = path.join(DIST_DIR, 'feeds')
 const DIST_FEEDS_ZH_DIR = path.join(DIST_FEEDS_DIR, 'zh')
 const DIST_FEEDS_EN_DIR = path.join(DIST_FEEDS_DIR, 'en')
 const MOVIE_REVIEW_SUMMARY_MAX_LENGTH = 140
+// The feed renders through its own MarkdownIt instance, so it needs the same
+// inline-emotion rule as vite.config.ts. Without it a `:pack/name:` token would
+// reach subscribers as literal text.
+const emotionPacks = JSON.parse(
+  fs.readFileSync(
+    path.resolve(__dirname, '../public/emotions/owo.json'),
+    'utf8'
+  )
+)
 const markdown = new MarkdownIt({ html: true, breaks: true, linkify: true })
+markdownItInlineEmotions(markdown, buildInlineEmotionIndex(emotionPacks))
 
 console.log(`Scanning posts in: ${POSTS_DIR}`)
 

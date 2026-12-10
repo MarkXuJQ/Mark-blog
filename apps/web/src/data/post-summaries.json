@@ -1,5 +1,23 @@
 [
   {
+    "id": "notes-before-postgraduate-entrance-exam-cn",
+    "slug": "notes-before-postgraduate-entrance-exam-cn",
+    "sourceSlug": "28.考研前夕",
+    "language": "zh",
+    "title": "考研前夕",
+    "date": "2026-12-09",
+    "summary": "考试前最后几天，记录最后的复习节奏，以及对考试的期待与兴奋感。",
+    "wordCount": 1337,
+    "aliases": [
+      "notes-before-postgraduate-entrance-exam"
+    ],
+    "tags": [
+      "Life",
+      "Postgraduate Entrance Exam"
+    ],
+    "category": "Experience"
+  },
+  {
     "id": "human-society-future-and-LLM-cn",
     "slug": "human-society-future-and-LLM-cn",
     "sourceSlug": "27.人性本善还是人性本恶",

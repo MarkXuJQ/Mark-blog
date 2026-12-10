@@ -40,6 +40,7 @@ import {
 import { getPostContent } from '@/lib/content/postContent'
 import { useArticleCodeBlockEnhancements } from '@/hooks/article/useArticleCodeBlockEnhancements'
 import { useArticleImageLightbox } from '@/hooks/article/useArticleImageLightbox'
+import { useArticleInlineEmotions } from '@/hooks/article/useArticleInlineEmotions'
 import { useArticlePhotoScroll } from '@/hooks/article/useArticlePhotoScroll'
 import { useArticlePhotoRoutes } from '@/hooks/article/useArticlePhotoRoutes'
 import { useArticleTableEnhancements } from '@/hooks/article/useArticleTableEnhancements'
@@ -106,6 +107,10 @@ export function BlogPost() {
   }, [hasMath])
 
   const contentRef = useArticleImageLightbox([contentHtml, simpleMode])
+  useArticleInlineEmotions(
+    contentRef,
+    `${contentHtml}:${simpleMode ? 'simple' : 'rich'}`
+  )
   useArticleCodeBlockEnhancements(
     contentRef,
     {
